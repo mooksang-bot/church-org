@@ -12,9 +12,6 @@
   const feedback = find('training-status');
   const levels = { '': '미기록', P: '출석', T: '지각', U: '무단 결석' };
   const nextLevel = { '': 'P', P: 'T', T: 'U', U: '' };
-  const savedClassApps = new Map([
-    [2, 'https://claude.ai/artifact/NPJuoiZmYBS64ck3DDiE44'],
-  ]);
   const key = section => 'church-org:training:' + section;
   const classKey = number => key('class:' + number);
   const attendancePrefix = number => key('attendance:' + number + ':');
@@ -217,7 +214,7 @@
     card.className = 'training-card';
     card.dataset.trainingClass = number;
     const classLink = element('a', number + '반');
-    classLink.href = savedClassApps.get(number) ?? '?class=' + number;
+    classLink.href = 'training.html?class=' + number;
     classLink.target = '_blank';
     classLink.rel = 'noopener noreferrer';
     classLink.setAttribute('aria-label', number + '반 · 제자 훈련 앱 열기 (새 탭)');
