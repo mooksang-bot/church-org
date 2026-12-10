@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>세계로 중앙 교회 조직도 · 교구 관리</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f5ef;
+      --card: #fff;
+      --ink: #1c2925;
+      --muted: #52635b;
+      --accent: #2d6a55;
+      --soft: #e7efe9;
+      --line: #c7d6cc;
+      --serif: "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, h3, p { margin: 0; }
+    a { color: inherit; }
+    a:focus-visible, .portrait:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .primary .portrait:focus-visible { outline-color: #fff; }
+    .wrap { width: min(1060px, calc(100% - 48px)); margin-inline: auto; }
+
+    .top { background: var(--card); border-bottom: 1px solid var(--line); }
+    .top .wrap {
+      min-height: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand { color: var(--accent); font-size: 0.95rem; font-weight: 800; }
+    .top a { font-size: 0.875rem; text-underline-offset: 0.24em; }
+    main { padding-bottom: 48px; }
+    .intro { margin-block: 35px 24px; }
+    h1 { font-family: var(--serif); font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -0.05em; }
+
+    .hierarchy {
+      --branch-gap: 24px;
+      --branch-offset: 12px;
+      padding: 26px 26px 28px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: #f9fbf7;
+    }
+    .tree, .departments, .elders, .districts { margin: 0; padding: 0; list-style: none; }
+    .profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      padding: 14px 10px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--card);
+      text-align: center;
+    }
+    .leadership { width: min(100%, 230px); margin-inline: auto; }
+    .primary { background: #234f40; border-color: #234f40; color: #fff; }
+    .portrait {
+      --portrait-size: 93.15px;
+      display: grid;
+      place-items: center;
+      inline-size: var(--portrait-size);
+      block-size: var(--portrait-size);
+      flex: none;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--soft);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .portrait:hover { box-shadow: 0 0 0 2px #8fb4a2; }
+    .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .portrait-tools { position: relative; flex: none; }
+    .portrait-edit {
+      position: absolute;
+      right: -12px;
+      bottom: -4px;
+      min-width: 44px;
+      min-height: 32px;
+      padding: 4px 6px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .portrait-edit:hover { background: var(--soft); }
+    .portrait-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .primary .portrait { background: #366452; color: #fff; }
+    .photo-status:not(:empty) { margin-top: 8px; font-size: 0.875rem; color: var(--muted); }
+    .name { margin-top: 7px; font-size: 1.133rem; font-weight: 800; }
+    .role { margin-top: 3px; color: var(--muted); font-size: 0.875rem; }
+    .stem { width: 1px; height: 15px; margin-inline: auto; background: var(--line); }
+
+    .profile-dialog {
+      width: min(480px, calc(100% - 28px));
+      max-height: calc(100% - 28px);
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--card);
+      color: var(--ink);
+    }
+    .profile-dialog::backdrop { background: rgb(20 37 30 / 50%); }
+    .dialog-header, .dialog-actions { display: flex; align-items: center; gap: 10px; }
+    .dialog-header { justify-content: space-between; margin-bottom: 14px; }
+    .dialog-header h2 { font-size: 1.15rem; }
+    .dialog-actions { justify-content: space-between; flex-wrap: wrap; margin-top: 10px; }
+    .profile-dialog :is(button, textarea) { font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+    .profile-dialog button {
+      min-height: 42px;
+      padding: 6px 12px;
+      background: var(--soft);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .profile-dialog button[type="submit"] { background: var(--accent); color: #fff; }
+    .profile-dialog textarea {
+      display: block;
+      width: 100%;
+      min-height: 170px;
+      padding: 10px 12px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+    .profile-dialog :is(button, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .roster-dialog {
+      width: min(900px, calc(100% - 24px));
+      max-height: min(780px, calc(100% - 24px));
+    }
+    .roster-dialog[open] { display: flex; flex-direction: column; }
+    .roster-dialog [hidden] { display: none; }
+    .roster-heading p { margin-top: 3px; color: var(--muted); font-size: 0.875rem; }
+    .roster-list {
+      min-height: 0;
+      overflow: auto;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .roster-row {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr);
+      gap: 8px;
+      align-items: start;
+      padding: 12px 10px;
+      border-top: 1px solid var(--line);
+    }
+    .roster-row h3 { color: var(--accent); font-size: 1rem; }
+    .roster-roles {
+      margin: 0;
+      display: grid;
+      grid-template-columns: minmax(5.75rem, auto) minmax(5.75rem, auto) minmax(0, 1fr);
+      gap: 8px 12px;
+    }
+    .roster-roles dt { color: var(--muted); font-size: 0.8rem; }
+    .roster-roles dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+    .roster-names { display: flex; flex-wrap: wrap; gap: 5px; }
+    .roster-dialog .roster-names button {
+      max-width: 100%;
+      padding: 4px 9px;
+      background: var(--card);
+      color: var(--accent);
+      font-size: 0.9rem;
+    }
+    .roster-dialog .roster-names button:hover { background: var(--soft); }
+    .roster-actions { justify-content: flex-end; }
+    .roster-editor { overflow: auto; padding: 2px 3px; }
+    .roster-editor label { display: grid; gap: 4px; margin-top: 8px; font-size: 0.9rem; }
+    .roster-editor :is(input, select), .person-fields input {
+      min-height: 42px;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .person-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .person-fields label { display: grid; gap: 4px; margin-top: 10px; font-size: 0.93rem; }
+    .person-fields input { width: 100%; }
+    .person-photo-tools { display: grid; justify-items: center; gap: 8px; margin-bottom: 12px; }
+    .person-photo-tools button.person-photo {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      padding: 0;
+      border-radius: 12px;
+    }
+    .person-photo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      transform-origin: center top;
+    }
+    @media (hover: hover) {
+      .person-photo:hover { z-index: 1; }
+      .person-photo:hover img {
+        transform: scale(1.85);
+        box-shadow: 0 4px 18px rgb(20 37 30 / 30%);
+        pointer-events: none;
+      }
+    }
+    .person-id-field { display: flex; align-items: center; gap: 8px; }
+    .person-id-field input { min-width: 0; }
+    .person-id-field button { flex: none; }
+    .person-zoom img { display: block; max-width: 100%; max-height: 70vh; margin-inline: auto; object-fit: contain; }
+
+    @media (max-width: 540px) {
+      .roster-dialog { padding: 14px; }
+      .roster-row { grid-template-columns: 1fr; gap: 5px; }
+      .roster-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .roster-roles > :last-child { grid-column: 1 / -1; }
+    }
+
+    .departments {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: var(--branch-gap);
+    }
+    .departments::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      height: var(--branch-offset);
+      border-left: 1px solid var(--line);
+    }
+    .departments::after {
+      content: "";
+      position: absolute;
+      top: var(--branch-offset);
+      inset-inline: calc((100% - 36px) / 8);
+      border-top: 1px solid var(--line);
+    }
+    .departments > li { position: relative; display: grid; }
+    .departments > li::before {
+      content: "";
+      position: absolute;
+      top: calc(var(--branch-offset) - var(--branch-gap));
+      left: 50%;
+      height: calc(var(--branch-gap) - var(--branch-offset));
+      border-left: 1px solid var(--line);
+    }
+
+    .section { margin-top: 22px; }
+    .section h2 { margin-bottom: 10px; font-size: 1.125rem; }
+    .elders { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .elders li {
+      padding: 9px 6px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--card);
+      color: var(--muted);
+      font-size: 1.092rem;
+      text-align: center;
+    }
+    .districts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .district {
+      --district-portrait-size: 99.36px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--card);
+    }
+    .district-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+    .district h3 { font-size: 1.365rem; white-space: nowrap; }
+    .district-total {
+      color: var(--accent);
+      font-size: 1.17rem;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .district .portrait { --portrait-size: var(--district-portrait-size); }
+    .district .role { font-size: 0.84rem; }
+    .district-contact { font-size: 1.32em; }
+    .range {
+      margin-left: auto;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: var(--soft);
+      color: #285743;
+      font-size: 1.066rem;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .training-classes {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .training-card {
+      display: grid;
+      gap: 2px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--ink);
+    }
+    .training-card :is(a, button) {
+      display: grid;
+      place-items: center;
+      min-height: 42px;
+      padding: 4px 6px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      font: inherit;
+      overflow-wrap: anywhere;
+    }
+    .training-card a {
+      font-size: 1.1rem;
+      font-weight: 800;
+      text-underline-offset: 0.25em;
+    }
+    .training-card button {
+      color: var(--accent);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .training-card :is(a, button):hover { background: var(--soft); }
+    .training-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .training-dialog { width: min(940px, calc(100% - 24px)); }
+    .training-body {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) minmax(0, 2.5fr);
+      gap: 16px;
+    }
+    .training-body h3 { margin-bottom: 6px; font-size: 1.05rem; }
+    .training-form { display: grid; gap: 5px; }
+    .training-form + .training-form { margin-top: 10px; }
+    .training-form input {
+      min-width: 0;
+      width: 100%;
+      min-height: 42px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      font: inherit;
+    }
+    .training-names { padding: 0; margin: 10px 0; list-style: none; }
+    .training-names li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--line);
+      overflow-wrap: anywhere;
+    }
+    .training-month { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .training-month button { padding-inline: 8px; }
+    .training-table-wrap { margin-top: 8px; overflow: auto; }
+    .training-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .training-table :is(th, td) {
+      padding: 4px;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .training-table th:first-child { text-align: left; }
+    .training-table button { min-width: 42px; padding-inline: 6px; background: var(--card); }
+    .training-table [data-state="P"] { background: #d6eadc; color: #21563e; }
+    .training-table [data-state="T"] { background: #fcebc8; color: #784b0c; }
+    .training-table [data-state="U"] { background: #f4dfe0; color: #8b2d38; }
+    .training-legend, .training-empty { margin-top: 8px; color: var(--muted); font-size: 0.875rem; }
+
+    @media (max-width: 680px) {
+      .wrap { width: calc(100% - 28px); }
+      .intro { margin-block: 26px 18px; }
+      .hierarchy { padding: 18px 12px; border-radius: 18px; }
+      .departments {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 10px 8px 8px;
+        background: var(--soft);
+        border-radius: 14px;
+        margin-top: 15px;
+      }
+      .departments::before { top: -15px; height: 15px; }
+      .departments::after, .departments > li::before { content: none; }
+      .profile { padding-inline: 6px; }
+      .name { font-size: 1.056rem; }
+      .elders { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .districts { grid-template-columns: 1fr; gap: 8px; }
+      .training-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .training-body { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 440px), (681px <= width <= 860px) {
+      .district {
+        display: grid;
+        grid-template-columns: var(--district-portrait-size) minmax(0, 1fr);
+        gap: 4px 12px;
+      }
+      .district .portrait-tools { grid-row: span 2; }
+      .range { justify-self: start; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <span class="brand">교구 관리</span>
+      <a href="training.html">제자 훈련 앱 ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>세계로 중앙 교회 조직도</h1>
+      <p id="photo-status" class="photo-status" role="status"></p>
+    </header>
+    <input id="photo-file" type="file" accept="image/*" hidden>
+
+    <section class="hierarchy" aria-label="교역자 조직도">
+      <ul class="tree">
+        <li>
+          <div class="profile leadership primary">
+            <button class="portrait" type="button" data-photo="yu" data-profile="약력" aria-label="유준모 목사 약력 보기" aria-haspopup="dialog">사진</button>
+            <p class="name">유준모 목사</p>
+          </div>
+          <div class="stem" aria-hidden="true"></div>
+          <ul class="tree">
+            <li>
+              <div class="profile leadership">
+                <button class="portrait" type="button" data-photo="jang" data-profile="사역 내용" aria-label="장원영 목사 사역 내용 보기" aria-haspopup="dialog">사진</button>
+                <p class="name">장원영 목사</p>
+                <p class="role">수석목사</p>
+              </div>
+              <ul class="departments" aria-label="부서 담당 교역자">
+                <li>
+                  <div class="profile">
+                    <div class="portrait-tools">
+                      <a class="portrait" data-photo="kim-byeonggu"
+                         href="https://claude.ai/artifact/KfFYrHwdX6Tbvpzn1sKCek" target="_blank" rel="noopener noreferrer"
+                         aria-label="김병구 목사 · 아론과 훌 청년부 웹 열기 (새 탭)">사진</a>
+                      <button class="portrait-edit" type="button" aria-label="김병구 목사 사진 편집">편집</button>
+                    </div>
+                    <p class="name">김병구 목사</p>
+                    <p class="role">아론과훌 청년부</p>
+                  </div>
+                </li>
+                <li>
+                  <div class="profile">
+                    <button class="portrait" type="button" data-photo="park" aria-label="박인찬 목사 사진 올리기">사진</button>
+                    <p class="name">박인찬 목사</p>
+                    <p class="role">학생부</p>
+                  </div>
+                </li>
+                <li>
+                  <div class="profile">
+                    <button class="portrait" type="button" data-photo="song" aria-label="송수경 전도사 사진 올리기">사진</button>
+                    <p class="name">송수경 전도사</p>
+                    <p class="role">아동부</p>
+                  </div>
+                </li>
+                <li>
+                  <div class="profile">
+                    <button class="portrait" type="button" data-photo="kim-yeonghyeon" aria-label="김영현 간사 사진 올리기">사진</button>
+                    <p class="name">김영현 간사</p>
+                    <p class="role">영·유아부</p>
+                  </div>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="elders-heading">
+      <h2 id="elders-heading">시무장로</h2>
+      <ul class="elders">
+        <li>김경복 장로</li>
+        <li>김미연 장로</li>
+        <li>김이삭 장로</li>
+        <li>마옥렬 장로</li>
+        <li>박순구 장로</li>
+        <li>송현주 장로</li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="districts-heading">
+      <h2 id="districts-heading">교구</h2>
+      <ul class="districts">
+        <li class="district" id="district-1">
+          <div class="portrait-tools">
+            <button class="portrait" type="button" data-photo="district-1" data-district="1"
+                    aria-label="1교구 구역 명단 보기" aria-haspopup="dialog">사진</button>
+            <button class="portrait-edit" type="button" aria-label="1교구장 사진 편집">편집</button>
+          </div>
+          <div>
+            <div class="district-heading">
+              <h3>1교구장</h3>
+              <span class="district-total" data-district-total="1"></span>
+            </div>
+            <p class="role">담당 <span class="district-contact">김병구 목사</span></p>
+          </div>
+          <p class="range">1구역~10구역</p>
+        </li>
+        <li class="district" id="district-2">
+          <div class="portrait-tools">
+            <button class="portrait" type="button" data-photo="district-2" data-district="2"
+                    aria-label="2교구 구역 명단 보기" aria-haspopup="dialog">사진</button>
+            <button class="portrait-edit" type="button" aria-label="2교구장 사진 편집">편집</button>
+          </div>
+          <div>
+            <div class="district-heading">
+              <h3>2교구장</h3>
+              <span class="district-total" data-district-total="2"></span>
+            </div>
+            <p class="role">담당 <span class="district-contact">박인찬 목사</span></p>
+          </div>
+          <p class="range">11구역~20구역</p>
+        </li>
+      </ul>
+    </section>
+    <section class="section" aria-labelledby="training-heading">
+      <h2 id="training-heading">제자 훈련</h2>
+      <div class="training-classes" id="training-classes"></div>
+    </section>
+  </main>
+  <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-heading">
+    <form id="profile-form">
+      <header class="dialog-header">
+        <h2 id="profile-heading"></h2>
+        <button id="close-profile" type="button" autofocus>닫기</button>
+      </header>
+      <textarea id="profile-details" rows="7" spellcheck="false"></textarea>
+      <div class="dialog-actions">
+        <button id="choose-profile-photo" type="button">사진 올리기</button>
+        <button type="submit">저장</button>
+      </div>
+      <p id="profile-status" class="photo-status" role="status"></p>
+    </form>
+  </dialog>
+  <dialog class="profile-dialog roster-dialog" id="roster-dialog" aria-labelledby="roster-title">
+    <header class="dialog-header">
+      <div class="roster-heading">
+        <h2 id="roster-title"></h2>
+        <p id="roster-range"></p>
+      </div>
+      <button id="close-roster" type="button" autofocus>닫기</button>
+    </header>
+    <ol class="roster-list" id="roster-list" aria-label="구역별 명단" role="list" tabindex="0"></ol>
+    <div class="dialog-actions roster-actions" id="roster-actions">
+      <button id="roster-add" type="button">추가</button>
+      <button id="roster-edit" type="button">수정</button>
+    </div>
+    <form class="roster-editor" id="roster-form" hidden>
+      <h3 id="roster-form-title"></h3>
+      <label>구역 <select id="roster-group"></select></label>
+      <div id="roster-leadership">
+        <label>구역장 <input id="roster-leader" type="text"></label>
+        <label>부구역장 <input id="roster-deputy" type="text"></label>
+      </div>
+      <label>구역원 이름 (한 줄에 한 명) <textarea id="roster-members" rows="5" spellcheck="false"></textarea></label>
+      <div class="dialog-actions roster-actions">
+        <button id="roster-cancel" type="button">취소</button>
+        <button type="submit">저장</button>
+      </div>
+    </form>
+    <p class="photo-status" id="roster-status" role="status"></p>
+  </dialog>
+  <dialog class="profile-dialog" id="person-dialog" aria-labelledby="person-title">
+    <header class="dialog-header">
+      <div class="roster-heading">
+        <h2 id="person-title"></h2>
+        <p id="person-group"></p>
+      </div>
+      <button id="close-person" type="button" autofocus>닫기</button>
+    </header>
+    <form id="person-form" autocomplete="off">
+      <fieldset class="person-fields" id="person-fields">
+        <div class="person-photo-tools">
+          <button class="person-photo" id="person-photo" type="button" aria-label="사진 확대" disabled>사진</button>
+          <button id="choose-person-photo" type="button">사진 올리기</button>
+          <input id="person-photo-file" type="file" accept="image/*" hidden>
+        </div>
+        <label>주소 <input name="address" maxlength="250"></label>
+        <label>연락처 <input name="phone" type="tel" maxlength="40"></label>
+        <label for="person-id">주민번호</label>
+        <div class="person-id-field">
+          <input id="person-id" name="residentNumber" type="password" inputmode="numeric" maxlength="14" autocomplete="off">
+          <button type="button" id="toggle-person-id" aria-controls="person-id" aria-pressed="false">보기</button>
+        </div>
+        <label>직분 <input name="position" maxlength="80"></label>
+        <div class="dialog-actions roster-actions">
+          <button id="save-person" type="submit">저장</button>
+        </div>
+      </fieldset>
+      <p class="photo-status" id="person-status" role="status"></p>
+    </form>
+  </dialog>
+  <dialog class="profile-dialog person-zoom" id="person-zoom" aria-labelledby="person-zoom-title">
+    <header class="dialog-header">
+      <h2 id="person-zoom-title">사진</h2>
+      <button id="close-person-zoom" type="button" autofocus>닫기</button>
+    </header>
+    <img id="person-zoom-image" alt="">
+  </dialog>
+  <dialog class="profile-dialog training-dialog" id="training-dialog" aria-labelledby="training-title">
+    <header class="dialog-header">
+      <h2 id="training-title"></h2>
+      <button type="button" id="close-training" autofocus>닫기</button>
+    </header>
+    <div class="training-body">
+      <section aria-labelledby="training-roster-title">
+        <h3 id="training-roster-title">반 명단</h3>
+        <form class="training-form" id="training-manager-form">
+          <label for="training-manager">담당자 이름</label>
+          <input id="training-manager" maxlength="50" autocomplete="off">
+          <button type="submit">담당자 저장</button>
+        </form>
+        <ul class="training-names" id="training-names" aria-label="제자 명단"></ul>
+        <form class="training-form" id="training-member-form">
+          <label for="training-member" id="training-member-label">제자 이름 추가</label>
+          <input id="training-member" maxlength="50" autocomplete="off" required>
+          <button type="submit" id="save-training-member">추가</button>
+          <button type="button" id="cancel-training-member" hidden>취소</button>
+        </form>
+      </section>
+      <section aria-labelledby="training-attendance-title">
+        <h3 id="training-attendance-title">출석 체크</h3>
+        <div class="training-month">
+          <button type="button" id="training-prev">‹ 지난달</button>
+          <strong id="training-month" aria-live="polite"></strong>
+          <button type="button" id="training-next">다음달 ›</button>
+        </div>
+        <div class="training-table-wrap" id="training-table-wrap" tabindex="0" aria-label="월별 출석표"></div>
+        <p class="training-legend" id="training-legend">P 출석 · T 지각 · U 무단 결석 · — 미기록</p>
+      </section>
+    </div>
+    <p class="photo-status" id="training-status" role="status"></p>
+  </dialog>
+  <script src="훈련반.js" defer></script>
+  <script src="교인정보.js"></script>
+  <script src="구역명단.js"></script>
+  <script>
+    const photoFile = document.querySelector('#photo-file');
+    const photoStatus = document.querySelector('#photo-status');
+    const profileDialog = document.querySelector('#profile-dialog');
+    const profileHeading = document.querySelector('#profile-heading');
+    const profileDetails = document.querySelector('#profile-details');
+    const profileStatus = document.querySelector('#profile-status');
+    const profilePhoto = document.querySelector('#choose-profile-photo');
+    const openDistrictRoster = mountDistrictRoster(
+      document.querySelector('#roster-dialog'),
+      document.querySelectorAll('[data-district-total]'),
+      mountPersonProfiles(document.querySelector('#person-dialog'))
+    );
+    const storageKey = button => 'church-org:photo:' + button.dataset.photo;
+    const detailsKey = button => 'church-org:details:' + button.dataset.photo;
+    const pendingPhotos = new WeakMap();
+    let selectedPhoto;
+    let selectedProfile;
+
+    function showPhoto(button, source) {
+      const image = new Image();
+      image.alt = '';
+      image.src = source;
+      button.replaceChildren(image);
+      if (button.matches('button:not([data-profile])')) {
+        button.setAttribute('aria-label', button.getAttribute('aria-label').replace('올리기', '바꾸기'));
+      }
+    }
+
+    function openProfile(button) {
+      const label = button.dataset.profile;
+      const name = button.nextElementSibling.textContent;
+      selectedProfile = button;
+      profileHeading.textContent = name + ' · ' + label;
+      profileDetails.setAttribute('aria-label', label);
+      profileDetails.placeholder = label + '을 입력해 주세요.';
+      profileDetails.value = '';
+      profileStatus.textContent = '';
+      try {
+        profileDetails.value = localStorage.getItem(detailsKey(button)) ?? '';
+      } catch {
+        profileStatus.textContent = '이 브라우저의 저장 공간을 사용할 수 없습니다.';
+      }
+      profilePhoto.textContent = button.querySelector('img') ? '사진 바꾸기' : '사진 올리기';
+      profileDialog.showModal();
+    }
+
+    function choosePhoto(button, status) {
+      selectedPhoto = { button, status };
+      status.textContent = '';
+      photoFile.click();
+    }
+
+    document.querySelector('#close-profile').addEventListener('click', () => profileDialog.close());
+    profilePhoto.addEventListener('click', () => {
+      profileDialog.append(photoFile);
+      choosePhoto(selectedProfile, profileStatus);
+    });
+    document.querySelector('#profile-form').addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        localStorage.setItem(detailsKey(selectedProfile), profileDetails.value.trim());
+        profileStatus.textContent = '이 브라우저에 저장했습니다.';
+      } catch {
+        profileStatus.textContent = '브라우저 저장 공간을 사용할 수 없어 내용을 저장하지 못했습니다.';
+      }
+    });
+
+    async function makeThumbnail(file) {
+      const source = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = Math.min(side, 320);
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#e7efe9';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2,
+          side, side, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.86);
+      } finally {
+        URL.revokeObjectURL(source);
+      }
+    }
+
+    for (const button of document.querySelectorAll('[data-photo]')) {
+      let source;
+      try {
+        source = localStorage.getItem(storageKey(button));
+      } catch {
+        // File previews and browser privacy settings may restrict storage.
+      }
+      if (source?.startsWith('data:image/jpeg;base64,')) showPhoto(button, source);
+      if (button.dataset.district) {
+        button.addEventListener('click', () => openDistrictRoster(Number(button.dataset.district)));
+      }
+      const photoTrigger = button.parentElement.querySelector('.portrait-edit') ?? button;
+      photoTrigger.addEventListener('click', () => {
+        if (button.dataset.profile) {
+          openProfile(button);
+          return;
+        }
+        profileDialog.before(photoFile);
+        choosePhoto(button, photoStatus);
+      });
+    }
+
+    photoFile.addEventListener('change', async () => {
+      const selection = selectedPhoto;
+      const file = photoFile.files[0];
+      photoFile.value = '';
+      if (!selection || !file) return;
+      const { button, status } = selection;
+      pendingPhotos.set(button, file);
+      const notify = message => {
+        if (status !== profileStatus || (profileDialog.open && selectedProfile === button)) {
+          status.textContent = message;
+        }
+      };
+
+      let thumbnail;
+      try {
+        thumbnail = await makeThumbnail(file);
+      } catch {
+        if (pendingPhotos.get(button) === file) {
+          notify('사진을 열 수 없습니다. JPG나 PNG 파일을 선택해 주세요.');
+        }
+        return;
+      }
+      if (pendingPhotos.get(button) !== file) return;
+
+      try {
+        localStorage.setItem(storageKey(button), thumbnail);
+        notify('사진을 이 브라우저에 저장했습니다.');
+      } catch {
+        notify('사진을 표시했습니다. 브라우저 저장 공간을 사용할 수 없어 화면을 다시 열면 사라집니다.');
+      }
+      showPhoto(button, thumbnail);
+      if (selectedProfile === button) profilePhoto.textContent = '사진 바꾸기';
+    });
+  </script>
+</body>
+</html>
