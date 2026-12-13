@@ -168,6 +168,13 @@
     .dept-people strong { font-size: 1.1rem; }
     .dept-people small { color: var(--muted); font-size: 0.9rem; }
     .photo-peek { position: fixed; z-index: 1000; width: 300px; height: 300px; padding: 4px; border-radius: 14px; background: var(--card); box-shadow: 0 10px 40px rgb(0 0 0 / 45%); pointer-events: none; }
+    .name-card { position: fixed; z-index: 1000; width: 260px; padding: 14px; border: 1px solid var(--accent, #e6c06a); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 10px 40px rgb(0 0 0 / 45%); pointer-events: none; text-align: center; }
+    .name-card-photo { display: grid; place-items: center; width: 140px; height: 140px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; border: 2px solid var(--accent, #e6c06a); background: var(--soft); font-size: 2.4rem; font-weight: 700; }
+    .name-card-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .name-card strong { display: block; margin-bottom: 8px; font-size: 1.2rem; }
+    .name-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; text-align: left; font-size: .95rem; }
+    .name-card dt { color: var(--muted); }
+    .name-card dd { margin: 0; overflow-wrap: anywhere; }
     .photo-peek img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
     .leader-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
     .leader-row[hidden] { display: none; }
@@ -1289,6 +1296,59 @@
         place(event);
       });
       document.addEventListener('pointermove', event => { if (!peek.hidden) place(event); });
+
+      // 구역 명단 이름에 마우스를 올리면 사진 + 기본 정보 카드
+      const card = document.createElement('div');
+      card.className = 'name-card';
+      card.hidden = true;
+      let hoverName = '';
+      const getProfile = id => new Promise(resolve => {
+        const request = indexedDB.open('church-org-people', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('profiles');
+        request.onerror = () => resolve(null);
+        request.onsuccess = () => {
+          const get = request.result.transaction('profiles').objectStore('profiles').get(id);
+          get.onsuccess = () => resolve(get.result ?? null);
+          get.onerror = () => resolve(null);
+        };
+      });
+      document.addEventListener('pointerover', async event => {
+        const button = event.target.closest?.('.roster-names button');
+        if (!button) return;
+        const name = button.textContent.trim();
+        if (hoverName === name && !card.hidden) return;
+        hoverName = name;
+        const id = personKey(name);
+        const profile = await getProfile(id);
+        if (hoverName !== name) return;
+        const src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '');
+        const role = button.closest('div')?.querySelector('dt')?.textContent ?? '';
+        const area = button.closest('.roster-row')?.querySelector('h3')?.textContent ?? '';
+        const rows = [['구역', [area, role].filter(Boolean).join(' · ')], ['직분', profile?.position], ['연락처', profile?.phone], ['주소', profile?.address]];
+        card.replaceChildren();
+        const photo = document.createElement('div');
+        photo.className = 'name-card-photo';
+        if (src) { const img = new Image(); img.src = src; img.alt = ''; photo.append(img); } else photo.textContent = name[0];
+        const title = document.createElement('strong');
+        title.textContent = name;
+        const list = document.createElement('dl');
+        for (const [label, value] of rows) {
+          const dt = document.createElement('dt'); dt.textContent = label;
+          const dd = document.createElement('dd'); dd.textContent = value || '—';
+          list.append(dt, dd);
+        }
+        card.append(photo, title, list);
+        (button.closest('dialog') ?? document.body).append(card);
+        card.hidden = false;
+        const r = button.getBoundingClientRect();
+        const w = 260, h = card.offsetHeight;
+        card.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+        card.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px';
+      });
+      document.addEventListener('pointerout', event => {
+        const button = event.target.closest?.('.roster-names button');
+        if (button && !button.contains(event.relatedTarget)) { card.hidden = true; hoverName = ''; }
+      });
       document.addEventListener('pointerout', event => {
         if (photoAt(event.target) && !photoAt(event.relatedTarget ?? document.body)) peek.hidden = true;
       });
