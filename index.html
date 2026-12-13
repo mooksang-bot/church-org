@@ -161,9 +161,12 @@
     .dept-body h3 { margin: 14px 0 8px; font-size: 1.05rem; color: var(--accent); }
     .dept-body h3:first-child { margin-top: 0; }
     .dept-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-    .dept-people button { width: 100%; padding: 10px 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+    .dept-people button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 12px 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
     .dept-people button:hover { background: var(--soft); }
     .dept-empty { color: var(--muted); }
+    .dept-people .pastor-photo { width: 84px; height: 84px; }
+    .dept-people strong { font-size: 1.1rem; }
+    .dept-people small { color: var(--muted); font-size: 0.9rem; }
     .photo-peek { position: fixed; z-index: 1000; width: 300px; height: 300px; padding: 4px; border-radius: 14px; background: var(--card); box-shadow: 0 10px 40px rgb(0 0 0 / 45%); pointer-events: none; }
     .photo-peek img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
     .leader-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -883,14 +886,16 @@
 
     // 부서별 부장·교사 명단 — 마스터님이 부서마다 점검하며 채워 넣음
     const departments = {
-      youth:    { title: '아론과 훌 청년부', pastor: '김병구 목사', heads: [], teachers: [] },
+      youth:    { title: '아론과 훌 청년부', pastor: '김병구 목사', heads: [{ name: '신상미 부장', note: '아론 25~39' }, { name: '김은경 부장', note: '훌 20~24' }], teachers: [] },
       student:  { title: '학생부', pastor: '박인찬 목사', heads: [], teachers: [] },
       children: { title: '아동부', pastor: '송수경 전도사', heads: [], teachers: [] },
       infant:   { title: '영·유아부', pastor: '김영현 간사', heads: [], teachers: [] }
     };
     const deptDialog = document.querySelector('#dept-dialog');
     document.querySelector('#close-dept').addEventListener('click', () => deptDialog.close());
+    let currentDept;
     function openDept(key) {
+      currentDept = key;
       const dept = departments[key];
       document.querySelector('#dept-title').textContent = dept.title;
       document.querySelector('#dept-pastor').textContent = '담당 ' + dept.pastor;
@@ -909,19 +914,41 @@
         }
         const ul = document.createElement('ul');
         ul.className = 'dept-people';
-        for (const name of names) {
+        for (const entry of names) {
+          const { name, note = '' } = typeof entry === 'string' ? { name: entry } : entry;
           const li = document.createElement('li');
           const b = document.createElement('button');
           b.type = 'button';
-          b.textContent = name;
-          b.addEventListener('click', () => openPerson({ id: personKey(name), name }, null, dept.title + ' ' + role));
+          const photo = document.createElement('span');
+          photo.className = 'pastor-photo';
+          photo.textContent = '사진';
+          const label = document.createElement('strong');
+          label.textContent = name;
+          b.append(photo, label);
+          if (note) {
+            const small = document.createElement('small');
+            small.textContent = note;
+            b.append(small);
+          }
+          b.setAttribute('aria-label', name + (note ? ' (' + note + ')' : '') + ' 사진·개인정보 보기');
+          b.addEventListener('click', () => openPerson({ id: personKey(name), name }, null, dept.title + ' ' + role + (note ? ' · ' + note : '')));
+          leaderPhoto(personKey(name)).then(blob => {
+            if (!blob) return;
+            const image = new Image();
+            image.alt = '';
+            image.src = URL.createObjectURL(blob);
+            photo.replaceChildren(image);
+          });
           li.append(b);
           ul.append(li);
         }
         body.append(ul);
       }
-      deptDialog.showModal();
+      if (!deptDialog.open) deptDialog.showModal();
     }
+    document.querySelector('#person-dialog').addEventListener('close', () => {
+      if (deptDialog.open) openDept(currentDept);
+    });
 
     // 한 사람 = 한 기록: 이름(직분 뗀)으로 사진·정보를 묶어 조직도 모든 자리에 똑같이 보이게 함
     // shortcut: 이름이 같은 다른 사람은 구분 못 함, 동명이인이 생기면 고유 번호로 바꿀 것
