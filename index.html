@@ -489,6 +489,21 @@
     .training-table [data-state="U"] { background: #4a0d16; color: #ff9aa6; }
     input, select, textarea { background: #120e15; color: var(--ink); border-color: var(--line); }
     input:focus, select:focus, textarea:focus { border-color: var(--arc); box-shadow: 0 0 0 3px rgba(94,231,255,.22); outline: none; }
+    #dept-dialog.youth { font-size:18px; max-height:calc(100dvh - 16px); }
+    .youth .dept-body { overflow:visible; }
+    .youth .dept-people.heads { display:block; }
+    .heads li { display:grid; grid-template-columns:160px 1fr; gap:12px; margin-bottom:16px; }
+    .heads section { border:1px solid var(--line); border-radius:12px; padding:10px; min-width:0; }
+    .heads .info { min-height:44px; margin-top:5px; padding:6px; color:var(--accent); }
+    .officers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+    .officers button { overflow-wrap:anywhere; }
+    .officers .pastor-photo { width:70px; height:70px; }
+    .youth-link { display:block; padding:14px 8px; border:1px solid var(--accent); border-radius:10px; color:var(--accent); text-align:center; text-decoration:none; background:var(--soft); }
+    .youth-link:last-child { margin-top:12px; font-weight:700; }
+    @media(max-width:740px) {
+      .heads li { grid-template-columns:minmax(0,1fr); }
+      .officers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
   </style>
 </head>
 <body>
@@ -768,6 +783,8 @@
     </div>
     <p class="photo-status" id="training-status" role="status"></p>
   </dialog>
+  <script src="shared-db.js"></script>
+  <script src="youth-crypto.js"></script>
   <script src="훈련반.js"></script>
   <script src="교인정보.js"></script>
   <script src="구역명단.js"></script>
@@ -801,6 +818,11 @@
     let selectedProfile;
 
     // 누구에게나 보이는 기본 사진 (photos 폴더, 얼굴 중심 정사각형)
+    // 파일 사진이 이 날짜 뒤에 직접 올린 사진보다 우선 (휴대폰에 남은 예전 사진 무시)
+    const DEFAULT_PHOTOS_TIME = Date.parse('2026-12-13T12:00:00Z');
+    const uploadedAfterDefault = button => {
+      try { return Number(localStorage.getItem('church-org:photo-time:' + button.dataset.photo)) > DEFAULT_PHOTOS_TIME; } catch { return false; }
+    };
     const defaultPhotos = { yu: 'photos/yu.jpg', park: 'photos/park.jpg', jang: 'photos/jang.jpg', 'kim-byeonggu': 'photos/kim-byeonggu.jpg', song: 'photos/song.jpg', 'kim-yeonghyeon': 'photos/kim-yeonghyeon.jpg' };
 
     // 누구에게나 보이는 기본 소개 글 (브라우저에 저장한 글이 있으면 그게 우선)
@@ -894,7 +916,60 @@
     const deptDialog = document.querySelector('#dept-dialog');
     document.querySelector('#close-dept').addEventListener('click', () => deptDialog.close());
     let currentDept;
+    async function youthOfficers() {
+      const password = youthCrypto.remembered();
+      if (!password) return null;
+      try {
+        const db = createSharedDb('youth');
+        const check = await db.collection('meta').doc('check').get();
+        if (!check.exists) return null;
+        const key = await youthCrypto.unlock(password, check.data());
+        const members = await db.collection('members').get();
+        return await Promise.all(members.docs.map(doc => youthCrypto.decrypt(key, doc.data())));
+      } catch { return null; }
+    }
+
+    function officerBox(group, records) {
+      const box = document.createElement('section');
+      box.innerHTML = '<h3>임원진</h3><a class="youth-link" href="youth.html?tab=명단">비밀번호 입력 후 표시</a>';
+      records.then(members => {
+        if (!members) return;
+        const grid = document.createElement('div');
+        grid.className = 'officers';
+        for (const role of ['회장','총무','서기','회계']) {
+          const member = members.find(m => m.group === group && m.role === role);
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.innerHTML = '<span class="pastor-photo">사진</span><span></span><strong></strong>';
+          card.children[1].textContent = role;
+          card.lastChild.textContent = member?.name || '미등록';
+          if (member?.photo) {
+            const img = new Image();
+            img.src = member.photo;
+            img.alt = '';
+            card.firstChild.replaceChildren(img);
+          }
+          if (member) {
+            const detail = document.createElement('span');
+            detail.hidden = true;
+            detail.textContent = [member.group, member.team, member.phone, member.birth, member.job].filter(Boolean).join(' · ');
+            card.append(detail);
+            card.setAttribute('aria-expanded','false');
+            card.onclick = () => {
+              detail.hidden = !detail.hidden;
+              card.setAttribute('aria-expanded', String(!detail.hidden));
+            };
+          } else card.onclick = () => location.href = 'youth.html?group=' + group;
+          grid.append(card);
+        }
+        box.lastChild.replaceWith(grid);
+      });
+      return box;
+    }
+
     function openDept(key) {
+      deptDialog.classList.toggle('youth', key === 'youth');
+      const officers = key === 'youth' ? youthOfficers() : null;
       currentDept = key;
       const dept = departments[key];
       document.querySelector('#dept-title').textContent = dept.title;
@@ -913,7 +988,8 @@
           continue;
         }
         const ul = document.createElement('ul');
-        ul.className = 'dept-people';
+        const youthHeads = officers && role === '부장';
+        ul.className = youthHeads ? 'dept-people heads' : 'dept-people';
         for (const entry of names) {
           const { name, note = '' } = typeof entry === 'string' ? { name: entry } : entry;
           const li = document.createElement('li');
@@ -931,7 +1007,23 @@
             b.append(small);
           }
           b.setAttribute('aria-label', name + (note ? ' (' + note + ')' : '') + ' 사진·개인정보 보기');
-          b.addEventListener('click', () => openPerson({ id: personKey(name), name }, null, dept.title + ' ' + role + (note ? ' · ' + note : '')));
+          const showInfo = () => openPerson({ id: personKey(name), name }, null, dept.title + ' ' + role + (note ? ' · ' + note : ''));
+          if (youthHeads) {
+            const group = note.split(' ')[0];
+            b.setAttribute('aria-label', name + ' · ' + group + ' 명단 열기');
+            b.onclick = () => location.href = 'youth.html?group=' + group;
+            const head = document.createElement('div');
+            const info = document.createElement('button');
+            info.type = 'button';
+            info.className = 'info';
+            info.textContent = '개인정보';
+            info.onclick = showInfo;
+            head.append(b, info);
+            li.append(head, officerBox(group, officers));
+          } else {
+            b.addEventListener('click', showInfo);
+            li.append(b);
+          }
           leaderPhoto(personKey(name)).then(blob => {
             if (!blob) return;
             const image = new Image();
@@ -939,10 +1031,16 @@
             image.src = URL.createObjectURL(blob);
             photo.replaceChildren(image);
           });
-          li.append(b);
           ul.append(li);
         }
         body.append(ul);
+      }
+      if (officers) {
+        const link = document.createElement('a');
+        link.className = 'youth-link';
+        link.href = 'youth.html';
+        link.textContent = '📋 예배 현황표 열기';
+        body.append(link);
       }
       if (!deptDialog.open) deptDialog.showModal();
     }
@@ -990,7 +1088,7 @@
         if (!name) continue;
         try {
           const profile = await withPeople('readonly', store => store.get(personKey(name)));
-          if (profile?.photo) showPhoto(button, URL.createObjectURL(profile.photo));
+          if (profile?.photo && (!defaultPhotos[button.dataset.photo] || uploadedAfterDefault(button))) showPhoto(button, URL.createObjectURL(profile.photo));
         } catch {}
       }
       if (document.querySelector('#roster-dialog').open && currentDistrict) showPastor(currentDistrict);
@@ -1095,8 +1193,8 @@
       } catch {
         // File previews and browser privacy settings may restrict storage.
       }
-      if (source?.startsWith('data:image/jpeg;base64,')) showPhoto(button, source);
-      else if (defaultPhotos[button.dataset.photo]) showPhoto(button, defaultPhotos[button.dataset.photo]);
+      if (defaultPhotos[button.dataset.photo] && !uploadedAfterDefault(button)) showPhoto(button, defaultPhotos[button.dataset.photo]);
+      else if (source?.startsWith('data:image/jpeg;base64,')) showPhoto(button, source);
       if (button.dataset.dept) {
         button.addEventListener('click', () => openDept(button.dataset.dept));
       }
@@ -1173,6 +1271,7 @@
 
       try {
         localStorage.setItem(storageKey(button), thumbnail);
+        localStorage.setItem('church-org:photo-time:' + button.dataset.photo, String(Date.now()));
         notify('사진을 이 브라우저에 저장했습니다.');
       } catch {
         notify('사진을 표시했습니다. 브라우저 저장 공간을 사용할 수 없어 화면을 다시 열면 사라집니다.');

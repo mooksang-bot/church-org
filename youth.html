@@ -31,7 +31,7 @@ textarea { min-height:120px; field-sizing:content }
 article,.box,dialog,#gate { border:1px solid var(--line); background:var(--card); border-radius:15px; padding:14px }
 article,.box { margin:10px 0 }
 #gate,dialog { width:min(100%,520px); margin:32px auto; color:inherit }
-dialog { max-height:none; max-width:calc(100% - 12px); position:absolute; margin:10px auto; inset:0 0 auto; overflow:visible }
+dialog { max-width:calc(100% - 12px); inset:0 0 auto }
 dialog::backdrop { background:#09060bef }
 body:has(dialog[open]) { overflow:hidden }
 dialog[open] { position:fixed; max-height:100dvh; margin:0 auto; overflow:auto; overscroll-behavior:contain }
