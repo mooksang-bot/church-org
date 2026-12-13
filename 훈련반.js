@@ -216,15 +216,14 @@
     const card = element('div');
     card.className = 'training-card';
     card.dataset.trainingClass = number;
-    const classLink = element('a', number + '반');
-    classLink.href = 'training.html?class=' + number + '&sheet=1';
-    classLink.setAttribute('aria-label', number + '반 출석부 열기');
+    const classLink = element('span', number + '반');
+    classLink.className = 'training-name';
     const tools = element('div');
     tools.className = 'portrait-tools training-photo';
     const photo = element('a', '사진');
     photo.className = 'portrait';
     photo.dataset.photo = 'training-' + number;
-    photo.href = classLink.href;
+    photo.href = 'training.html?class=' + number + '&sheet=1';
     photo.setAttribute('aria-label', number + '반 담당 사역자 · 출석부 열기');
     const photoEdit = element('button', '편집');
     photoEdit.type = 'button';

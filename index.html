@@ -379,7 +379,8 @@
     .training-card .training-photo { justify-self: center; margin-top: 4px; }
     .training-card .training-photo .portrait { padding: 0; min-height: 0; overflow: hidden; }
     .training-card .training-photo .portrait-edit { display: inline-block; min-height: 0; color: inherit; }
-    .training-card a {
+    .training-card .training-name { display: grid; place-items: center; min-height: 42px; }
+    .training-card :is(a, .training-name) {
       font-size: 1.1rem;
       font-weight: 800;
       text-underline-offset: 0.25em;
