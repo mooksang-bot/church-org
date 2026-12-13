@@ -109,7 +109,7 @@ h1 {
   border: 0;
   padding-block: 15px;
   background: var(--rim);
-  box-shadow: 0 6px 28px #db18394d,0 0 12px #ffcc6629;
+  box-shadow: 0 6px 28px #00000066,0 0 14px #e6c06a40;
 }
 .profile.leadership.primary::before {
   inset: -65%;
@@ -125,7 +125,7 @@ h1 {
   inset: 1px;
   z-index: -1;
   border-radius: 15px;
-  background: linear-gradient(135deg,#af1235,#900820 48%,#500e23);
+  background: radial-gradient(120% 90% at 20% 0%,#7a2236 0%,transparent 55%),linear-gradient(135deg,#4a0d1c,#2e0812 50%,#140509);
   box-shadow: inset 0 1px 22px #ffb57142;
 }
 .profile.leadership.primary:is(:hover,:active) {
@@ -279,3 +279,6 @@ nav button[aria-pressed=true]::after {
     display: none;
   }
 }
+
+/* 담임목사 카드: 사진 15% 크게, 버건디·골드 */
+.profile.leadership.primary .portrait { --portrait-size: 128.55px; background: #2e0812; box-shadow: 0 0 0 2px #e6c06a, 0 0 14px #e6c06a66; }
