@@ -33,10 +33,13 @@
     }
   }
 
+  // 1기 인원 보고서 기준 기본 담당자 (2반은 미정)
+  const defaultManagers = { 1: '류준모 목사', 3: '박인찬 목사', 4: '장지우', 5: '박인찬 목사' };
+
   function roster(number = activeClass) {
     const saved = read(classKey(number), {});
     return {
-      manager: typeof saved.manager === 'string' ? saved.manager : '',
+      manager: typeof saved.manager === 'string' && saved.manager ? saved.manager : (defaultManagers[number] || ''),
       members: Array.isArray(saved.members)
         ? saved.members.filter(member => typeof member?.id === 'string' && typeof member.name === 'string')
         : [],
