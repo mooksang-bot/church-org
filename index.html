@@ -908,7 +908,7 @@
         if (!names.length) {
           const p = document.createElement('p');
           p.className = 'dept-empty';
-          p.textContent = '아직 등록된 ' + heading + '이 없습니다.';
+          p.textContent = '아직 등록된 ' + heading + (heading === '교사' ? '가' : '이') + ' 없습니다.';
           body.append(p);
           continue;
         }
