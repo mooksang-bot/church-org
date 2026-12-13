@@ -803,6 +803,8 @@ input:focus,textarea:focus{border-color:var(--arc);box-shadow:0 0 0 3px rgba(94,
   border:3px solid rgba(220,235,245,.55);box-shadow:0 0 22px #5ee7ff,0 0 48px rgba(94,231,255,.55),inset 0 0 12px rgba(255,255,255,.6)}
 @media (prefers-reduced-motion:no-preference){.cover .inner::after{animation:arcPulse 2.4s ease-in-out infinite}}
 @keyframes arcPulse{0%,100%{box-shadow:0 0 16px #5ee7ff,0 0 34px rgba(94,231,255,.4),inset 0 0 10px rgba(255,255,255,.5)}50%{box-shadow:0 0 30px #5ee7ff,0 0 70px rgba(94,231,255,.7),inset 0 0 16px rgba(255,255,255,.8)}}
+.cover .enter.pray{background:linear-gradient(135deg,#e0182f,#7a0a19);border:2px solid #f2b632;color:#ffe7a8;font-weight:700;box-shadow:0 0 14px rgba(94,231,255,.45)}
+#prModal .item p{line-height:1.7}
 </style>
 <div id="root"></div>
 
@@ -970,8 +972,9 @@ function coverView(){const c=st.draft||st.cover;
      ${pastorSrc(c)?`<div class="pastor"><img src="${esc(pastorSrc(c))}" alt="담당 목사님 사진"></div>`:''}
      <p class="sub">${esc(c.sub)}</p>
      <p class="verse">${verseHtml(c.verse)}</p>
-     ${st.draft?'':`<div class="enters"><button class="enter" id="enter">${classLabel} 입장</button><button class="enter alt" id="toMaster">마스터 입장</button>${masterUnlocked()?'<button class="enter" id="toLec">강의 시작</button><button class="enter lead" id="toAtt">출석 체크</button>':''}</div><div class="enters ldrs"><button class="enter lead l1" data-ldr="leader">${!classNumber||classNumber==='2'?'반장 엄정남':'반장'}</button><button class="enter lead l2" data-ldr="leader2">${!classNumber||classNumber==='2'?'부반장 이재용':'부반장'}</button></div>`}
-   </div></section>${st.draft?decorPanel():''}${st.pwOpen?pwPanel():''}${st.mpwOpen?mpwPanel():''}${st.lpwOpen?lpwPanel():''}`;
+     ${st.draft?'':`<div class="enters"><button class="enter" id="enter">${classLabel} 입장</button><button class="enter alt" id="toMaster">마스터 입장</button>${masterUnlocked()?'<button class="enter" id="toLec">강의 시작</button><button class="enter lead" id="toAtt">출석 체크</button>':''}</div><div class="enters ldrs"><button class="enter lead l1" data-ldr="leader">${!classNumber||classNumber==='2'?'반장 엄정남':'반장'}</button><button class="enter lead l2" data-ldr="leader2">${!classNumber||classNumber==='2'?'부반장 이재용':'부반장'}</button></div><div class="enters"><button class="enter pray" id="toPray">🙏 중보기도</button></div>`}
+   </div></section>${st.draft?decorPanel():''}${st.pwOpen?pwPanel():''}${st.mpwOpen?mpwPanel():''}${st.lpwOpen?lpwPanel():''}${st.prayOpen?prayPanel():''}`;
+  on('#toPray',()=>{st.prayOpen=true;render()});if(st.prayOpen){const x=()=>{st.prayOpen=false;render()};on('#prClose',x);$('#prModal').onclick=e=>{if(e.target.id==='prModal')x()}}
   on('#enter',()=>{st.unlocked=null;st.pwOpen=true;st.pwMsg='';render();const i=$('#pwIn');if(i)i.focus()});
   on('#toMaster',()=>{st.mtab='memo';openMaster()});
   on('#toLec',()=>{st.mtab='lecture';st.editing=null;openMaster()});
@@ -1120,8 +1123,11 @@ const PRAYERS=[
  ['오미숙','지금 살고 있는 장막이 잘 매매가 이루어져서 이전하는 데 어려움 없도록 기도해 주세요.'],
  ['이지혜','남편 김은영 성도 구원받아 성전에 나올 수 있도록 기도해 주세요.'],
  ['최덕순','남편 김강용 집사 새벽 1시부터 출근하여 24톤 화물차 운전하고 있습니다. 오가는 모든 길을 졸음운전 없이 안전과 평안 속에서 강건함으로 지켜 보호해 주시길 기도해 주세요.']];
+function prayList(){return PRAYERS.map(([n,t],i)=>`<div class="item"><h3><span class="mbadge">${i+1}</span> ${esc(n)}</h3><p>${esc(t)}</p></div>`).join('')}
+function prayPanel(){return `<div class="modal" id="prModal"><div class="panel" role="dialog" aria-label="중보기도" style="max-width:560px;display:flex;flex-direction:column;gap:12px">
+  <div class="row" style="justify-content:space-between"><h2>중보기도 · 제자2반</h2><button class="btn ghost" id="prClose">닫기</button></div>${prayList()}</div></div>`}
 function prayerTab(){$('#body').innerHTML=`<section class="card"><p class="kicker">중보기도 · 제자2반 기도문</p><h2>서로를 위해 기도해요</h2>
-  ${PRAYERS.map(([n,t],i)=>`<div class="item"><h3><span class="mbadge">${i+1}</span> ${esc(n)}</h3><p>${esc(t)}</p></div>`).join('')}</section>`}
+  ${prayList()}</section>`}
 function attHtml(n){const m=n.matId&&st.materials.find(x=>x.id===n.matId);if(!m)return '';
   const href=materialUrl(m);
   if(!href)return '<p class="small muted">첨부 자료 원본 없음</p>';
