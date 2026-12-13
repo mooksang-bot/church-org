@@ -166,11 +166,16 @@ function mountPersonProfiles(dialog) {
       if (!profile && person.legacyId && person.legacyId !== person.id) profile = await withProfileStore('readonly', store => store.get(person.legacyId));
       if (session !== currentSession) return;
       for (const name of fieldNames) form.elements[name].value = profile?.[name] ?? '';
-      let photoBlob = profile?.photo;
-      // 앱에 넣어 둔 기본 사진(파일)이 있으면 그 사진을 우선 보여 줌
-      if (person.photoUrl) photoBlob = await fetch(person.photoUrl).then(r => r.ok ? r.blob() : null).catch(() => null) || photoBlob;
-      if (session !== currentSession) return;
-      displayPhoto(photoBlob);
+      displayPhoto(profile?.photo);
+      // 앱에 넣어 둔 기본 사진(파일)이 있으면 그 사진을 우선 보여 줌 (fetch 없이 img로: file://에서도 보임)
+      if (person.photoUrl) {
+        imageUrl = person.photoUrl;
+        const image = new Image();
+        image.src = person.photoUrl;
+        image.alt = '';
+        photoButton.replaceChildren(image);
+        photoButton.disabled = false;
+      }
       fields.disabled = false;
       status.textContent = '';
     } catch {
