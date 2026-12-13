@@ -168,6 +168,8 @@
     .dept-people strong { font-size: 1.1rem; }
     .dept-people small { color: var(--muted); font-size: 0.9rem; }
     .photo-peek { position: fixed; z-index: 1000; width: 300px; height: 300px; padding: 4px; border-radius: 14px; background: var(--card); box-shadow: 0 10px 40px rgb(0 0 0 / 45%); pointer-events: none; }
+    button.saved-check, body button.saved-check { background: #1f9d55 !important; border-color: #1f9d55 !important; color: #fff !important; }
+    button.saved-check::before { content: '✓ '; font-weight: 900; }
     .name-card { position: fixed; z-index: 1000; width: 260px; padding: 14px; border: 1px solid var(--accent, #e6c06a); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 10px 40px rgb(0 0 0 / 45%); pointer-events: none; text-align: center; }
     .name-card-photo { display: grid; place-items: center; width: 140px; height: 140px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; border: 2px solid var(--accent, #e6c06a); background: var(--soft); font-size: 2.4rem; font-weight: 700; }
     .name-card-photo img { width: 100%; height: 100%; object-fit: cover; }
@@ -1271,6 +1273,15 @@
     }
 
     refreshPortraits();
+
+    // 저장 버튼을 누르면 1.5초 동안 녹색 ✓ 표시
+    document.addEventListener('submit', event => {
+      const button = event.submitter ?? event.target.querySelector('button[type=submit]');
+      if (!button || button.textContent.trim() !== '저장') return;
+      button.classList.add('saved-check');
+      clearTimeout(button.savedTimer);
+      button.savedTimer = setTimeout(() => button.classList.remove('saved-check'), 1500);
+    }, true);
 
     // 마우스를 사진에 올리면 크게 보여 줌 (마우스가 있는 기기만)
     if (matchMedia('(hover: hover)').matches) {
