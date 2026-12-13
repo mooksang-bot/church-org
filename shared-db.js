@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const SHARED_DB_URL = 'https://script.google.com/macros/s/AKfycby0VN5hpp2_P2Jgs_arEs42V8x1_W_V5FHJDnDHUL7aKypFN7UKHQ7OkleZYqN7rblhzQ/exec';
+  const SHARED_DB_URL = 'https://script.google.com/macros/s/AKfycbySU0-nmjJBMn6XIy5Yb5Fd2DZ2tc6s6YADVjiyHwBgu5Ry-Myv-zgQ-CkeaDc63M9-/exec';
   const MASTER_KEY = 'shared-db:master-key';
   const POLL_INTERVAL = 15000;
   const secret = path => /^(keys|settings)(\/|$)/.test(path);
