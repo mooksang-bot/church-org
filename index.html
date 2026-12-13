@@ -1132,11 +1132,11 @@
       });
     }
     // 시무장로 사진: 교인 정보 창에 올린 사진(이름 기준)을 이름 위에 동그랗게
-    const elderPhotos = { 'name:김경복': 'photos/elder-kim-gyeongbok.jpg', 'name:김미연': 'photos/elder-kim-miyeon.jpg' };
+    const elderPhotos = { 'name:김경복': 'photos/elder-kim-gyeongbok.jpg?v=2', 'name:김미연': 'photos/elder-kim-miyeon.jpg' };
     async function loadElderPhotos() {
       for (const span of document.querySelectorAll('.elder-photo')) {
         const blob = await leaderPhoto(span.dataset.elder);
-        const src = blob ? URL.createObjectURL(blob) : elderPhotos[span.dataset.elder];
+        const src = elderPhotos[span.dataset.elder] || (blob && URL.createObjectURL(blob));
         if (!src) continue;
         const img = document.createElement('img');
         img.src = src;

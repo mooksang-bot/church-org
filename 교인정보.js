@@ -166,8 +166,8 @@ function mountPersonProfiles(dialog) {
       if (session !== currentSession) return;
       for (const name of fieldNames) form.elements[name].value = profile?.[name] ?? '';
       let photoBlob = profile?.photo;
-      // 앱에 넣어 둔 기본 사진(파일)이 있으면 사진이 없을 때 보여 줌
-      if (!photoBlob && person.photoUrl) photoBlob = await fetch(person.photoUrl).then(r => r.ok ? r.blob() : null).catch(() => null);
+      // 앱에 넣어 둔 기본 사진(파일)이 있으면 그 사진을 우선 보여 줌
+      if (person.photoUrl) photoBlob = await fetch(person.photoUrl).then(r => r.ok ? r.blob() : null).catch(() => null) || photoBlob;
       if (session !== currentSession) return;
       displayPhoto(photoBlob);
       fields.disabled = false;
