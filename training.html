@@ -972,9 +972,9 @@ function coverView(){const c=st.draft||st.cover;
      ${pastorSrc(c)?`<div class="pastor"><img src="${esc(pastorSrc(c))}" alt="담당 목사님 사진"></div>`:''}
      <p class="sub">${esc(c.sub)}</p>
      <p class="verse">${verseHtml(c.verse)}</p>
-     ${st.draft?'':`<div class="enters"><button class="enter" id="enter">${classLabel} 입장</button><button class="enter alt" id="toMaster">마스터 입장</button>${masterUnlocked()?'<button class="enter" id="toLec">강의 시작</button><button class="enter lead" id="toAtt">출석 체크</button>':''}</div><div class="enters ldrs"><button class="enter lead l1" data-ldr="leader">${!classNumber||classNumber==='2'?'반장 엄정남':'반장'}</button><button class="enter lead l2" data-ldr="leader2">${!classNumber||classNumber==='2'?'부반장 이재용':'부반장'}</button></div><div class="enters"><button class="enter pray" id="toPray">🙏 중보기도</button></div>`}
-   </div></section>${st.draft?decorPanel():''}${st.pwOpen?pwPanel():''}${st.mpwOpen?mpwPanel():''}${st.lpwOpen?lpwPanel():''}${st.prayOpen?prayPanel():''}`;
-  on('#toPray',()=>{st.prayOpen=true;render()});if(st.prayOpen){const x=()=>{st.prayOpen=false;render()};on('#prClose',x);$('#prModal').onclick=e=>{if(e.target.id==='prModal')x()}}
+     ${st.draft?'':`<div class="enters"><button class="enter" id="enter">${classLabel} 입장</button><button class="enter alt" id="toMaster">마스터 입장</button>${masterUnlocked()?'<button class="enter" id="toLec">강의 시작</button><button class="enter lead" id="toAtt">출석 체크</button>':''}</div><div class="enters ldrs"><button class="enter lead l1" data-ldr="leader">${!classNumber||classNumber==='2'?'반장 엄정남':'반장'}</button><button class="enter lead l2" data-ldr="leader2">${!classNumber||classNumber==='2'?'부반장 이재용':'부반장'}</button></div>${canEnter()?'<div class="enters"><button class="enter pray" id="toPray">🙏 중보기도</button></div>':''}`}
+   </div></section>${st.draft?decorPanel():''}${st.pwOpen?pwPanel():''}${st.mpwOpen?mpwPanel():''}${st.lpwOpen?lpwPanel():''}${st.prayOpen&&canEnter()?prayPanel():''}`;
+  on('#toPray',()=>{st.prayOpen=true;render()});if(st.prayOpen&&canEnter()){const x=()=>{st.prayOpen=false;render()};on('#prClose',x);$('#prModal').onclick=e=>{if(e.target.id==='prModal')x()}}
   on('#enter',()=>{st.unlocked=null;st.pwOpen=true;st.pwMsg='';render();const i=$('#pwIn');if(i)i.focus()});
   on('#toMaster',()=>{st.mtab='memo';openMaster()});
   on('#toLec',()=>{st.mtab='lecture';st.editing=null;openMaster()});
