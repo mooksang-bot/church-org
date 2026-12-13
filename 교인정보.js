@@ -66,14 +66,15 @@ function mountPersonProfiles(dialog) {
       const image = new Image();
       image.src = source;
       await image.decode();
-      const scale = Math.min(1, 960 / Math.max(image.naturalWidth, image.naturalHeight));
+      // 얼굴 중심 정사각형: 세로 사진은 위에서 25% 지점을 중심으로 자름
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
       const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.width = canvas.height = Math.min(side, 640);
       const context = canvas.getContext('2d', { alpha: false });
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) * 0.25, side, side,
+        0, 0, canvas.width, canvas.height);
       return await new Promise((resolve, reject) =>
         canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('이미지 변환 실패')), 'image/jpeg', 0.88)
       );
@@ -138,6 +139,7 @@ function mountPersonProfiles(dialog) {
     fields.disabled = true;
     try {
       await withProfileStore('readwrite', store => store.put(profile, id));
+      document.dispatchEvent(new CustomEvent('person-saved', { detail: { id } }));
       if (session === currentSession) {
         showNumber(false);
         status.textContent = '개인 정보를 이 브라우저에 저장했습니다.';
@@ -153,7 +155,7 @@ function mountPersonProfiles(dialog) {
     const currentSession = ++session;
     activePerson = person;
     find('person-title').textContent = person.name;
-    find('person-group').textContent = group + '구역 · ' + role;
+    find('person-group').textContent = group ? group + '구역 · ' + role : role;
     fields.disabled = true;
     save.disabled = false;
     showNumber(false);

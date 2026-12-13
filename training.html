@@ -2070,4 +2070,16 @@ if(masterUnlocked())startMasterSubscriptions();
 render();
 </script>
 
+<script>
+/* Esc: 열린 창·입력 중이 아니면 이전 화면(조직도)으로 */
+window.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented)return;
+  const t=e.target||{};
+  const busy=/INPUT|TEXTAREA|SELECT/.test(t.tagName||'')||t.isContentEditable||document.fullscreenElement||
+    (typeof RD!=='undefined'&&RD.m)||(typeof st!=='undefined'&&st.lecFs)||
+    document.querySelector('dialog[open],#ptuPick,#gFull,.modal,.gzoom');
+  if(busy)return;
+  if(history.length>1&&document.referrer)history.back();else location.href='index.html';
+},true);
+</script>
 </body></html>

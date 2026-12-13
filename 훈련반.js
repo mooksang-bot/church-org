@@ -83,7 +83,7 @@
 
   function renderCard(number) {
     const name = roster(number).manager;
-    const managerButton = cards.querySelector('[data-training-class="' + number + '"] button');
+    const managerButton = cards.querySelector('[data-training-class="' + number + '"] > button');
     managerButton.textContent = name ? '담당 ' + name : '담당자 이름 추가';
   }
 
@@ -218,11 +218,25 @@
     classLink.target = '_blank';
     classLink.rel = 'noopener noreferrer';
     classLink.setAttribute('aria-label', number + '반 · 제자 훈련 앱 열기 (새 탭)');
+    const tools = element('div');
+    tools.className = 'portrait-tools training-photo';
+    const photo = element('a', '사진');
+    photo.className = 'portrait';
+    photo.dataset.photo = 'training-' + number;
+    photo.href = classLink.href;
+    photo.target = '_blank';
+    photo.rel = 'noopener noreferrer';
+    photo.setAttribute('aria-label', number + '반 담당 사역자 · 반으로 이동 (새 탭)');
+    const photoEdit = element('button', '편집');
+    photoEdit.type = 'button';
+    photoEdit.className = 'portrait-edit';
+    photoEdit.setAttribute('aria-label', number + '반 담당 사역자 사진 편집');
+    tools.append(photo, photoEdit);
     const managerButton = element('button');
     managerButton.type = 'button';
     managerButton.setAttribute('aria-haspopup', 'dialog');
     managerButton.addEventListener('click', () => openClass(number));
-    card.append(classLink, managerButton);
+    card.append(tools, classLink, managerButton);
     cards.append(card);
     renderCard(number);
   }
