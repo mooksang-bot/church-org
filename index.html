@@ -1256,7 +1256,7 @@
       peek.className = 'photo-peek';
       peek.hidden = true;
       peek.append(new Image());
-      const photoAt = target => target.closest?.('.portrait, .pastor-photo, .person-photo')?.querySelector('img');
+      const photoAt = target => target.closest?.('.portrait, .pastor-photo, .person-photo, .elder-photo')?.querySelector('img');
       const place = event => {
         const size = 308, gap = 18;
         const x = event.clientX + gap + size > innerWidth ? event.clientX - gap - size : event.clientX + gap;
