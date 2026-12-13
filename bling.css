@@ -1,0 +1,281 @@
+/* 공통 색상과 화면에 고정된 밤하늘 */
+:root {
+  --paper: #0c0b18;
+  --card: #201925;
+  --ink: #fff7eb;
+  --muted: #e0cfc7;
+  --accent: #ffda8c;
+  --soft: #35202e;
+  --line: #956e49;
+  --arc: #ffe2a2;
+  --gold: linear-gradient(115deg,#fff1bd,#ffda80 38%,#efab46 83%,#ffd682);
+  --rim: linear-gradient(135deg,#fff0b0,#b77638 40%,#81532d 66%,#ffd78b);
+  background: linear-gradient(145deg,#270b1a,#100e20 54%,#060f20);
+}
+body { background: transparent; min-height: 100vh; isolation: isolate; }
+.bling-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bling-sky::before, .bling-sky::after {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(ellipse 48% 46% at 18% 30%,#bc103d59,transparent),
+              radial-gradient(ellipse 42% 42% at 78% 72%,#8032c047,transparent);
+  animation: drift 29s ease-in-out infinite alternate;
+}
+.bling-sky::after {
+  background: radial-gradient(ellipse 36% 42% at 72% 20%,#ffb33829,transparent);
+  animation: drift 23s ease-in-out infinite alternate-reverse;
+}
+.bling-sky i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #ffefbd;
+  box-shadow: 0 0 5px 1px #ffbe54aa;
+  animation: twinkle ease-in-out infinite;
+}
+.bling-sky i:nth-child(3n) { width: 1px; height: 1px; }
+@keyframes drift {
+  from { transform: translate(-8%,-5%); }
+  to { transform: translate(8%,7%); }
+}
+@keyframes twinkle {
+  0%,100% { opacity: .13; }
+  45% { opacity: .95; }
+}
+
+.top { background: #100d1bb3; border-bottom: 1px solid #ecb96360; }
+.intro { text-align: center; }
+h1 {
+  position: relative;
+  width: fit-content;
+  overflow: hidden;
+  color: var(--accent);
+  text-shadow: none;
+  background: linear-gradient(#fff5d6 15%,#ffdf90 50%,#f3b75c 72%,#ffeab5);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.intro h1 { margin-inline: auto; font-size: clamp(1.7rem,7.8vw,3.25rem); }
+.hierarchy {
+  background: linear-gradient(150deg,#42152540,#100d2059);
+  border-color: #ffc5694f;
+  box-shadow: inset 0 1px 20px #ffdc9909,0 16px 40px #0003;
+}
+.departments { background: transparent; }
+.section h2, .dialog-header h2, #prompt { color: var(--accent); }
+.role, .range { color: var(--accent); }
+.elders li { color: var(--ink); }
+
+/* 반투명 카드의 테두리만 남기는 마스크 */
+:is(.profile,.district,.elders li,.training-card,.pastor-card,.dept-people button:not(.info),.cards button,article,.box,[id=gate]) {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: linear-gradient(145deg,#422634a6,#191525cc 70%) padding-box;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 16px #ffe8ab0d,0 8px 22px #04041247;
+  transition: transform .2s ease;
+}
+:is(.profile,.district,.elders li,.training-card,.pastor-card,.dept-people button:not(.info),.cards button,article,.box,[id=gate])::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--rim);
+  mask: linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);
+  mask-composite: exclude;
+}
+:is(.profile,.district,.elders li,.training-card,.pastor-card,.dept-people button:not(.info),.cards button,article,.box,#gate):is(:hover,:active) {
+  transform: translateY(-3px);
+  box-shadow: inset 0 1px 18px #fff1be1a,0 7px 22px #fab84836;
+}
+.elders button:hover { background: transparent; }
+
+/* 회전하는 빛은 카드 가장자리 1px에만 노출한다. */
+.profile.leadership.primary {
+  isolation: isolate;
+  overflow: clip;
+  border: 0;
+  padding-block: 15px;
+  background: var(--rim);
+  box-shadow: 0 6px 28px #db18394d,0 0 12px #ffcc6629;
+}
+.profile.leadership.primary::before {
+  inset: -65%;
+  padding: 0;
+  mask: none;
+  z-index: -2;
+  background: conic-gradient(transparent 65%,#fff2a6 74%,#fff 76%,transparent 78%);
+  animation: orbit 8s linear infinite;
+}
+.profile.leadership.primary::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: 15px;
+  background: linear-gradient(135deg,#af1235,#900820 48%,#500e23);
+  box-shadow: inset 0 1px 22px #ffb57142;
+}
+.profile.leadership.primary:is(:hover,:active) {
+  box-shadow: 0 7px 24px #ffb54252;
+}
+.primary .role { color: #ffedb7; }
+@keyframes orbit { to { transform: rotate(1turn); } }
+
+/* 사진과 버튼 */
+body :is(.portrait,.pastor-photo,button.person-photo,.face) {
+  position: relative;
+  border: 2px solid #ffda84;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 20%,#522938,#201521);
+  color: #ecd298;
+  box-shadow: 0 0 0 3px #ffce7a29,0 0 16px #ffbf5340;
+}
+body :is(.portrait,.pastor-photo,button.person-photo):hover {
+  box-shadow: 0 0 0 3px #ffdb8059,0 0 20px #ffce718f;
+}
+body :is(button,a):not(.portrait,.pastor-photo,.person-photo,.cards button,.dept-people button:not(:where(.info)),.elders button,nav button,[data-state],.training-card a) {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(#352330,#201625) padding-box,var(--rim) border-box;
+}
+.top a { padding: 6px 12px; text-decoration: none; }
+body :is(button,a) { transition: transform .16s ease; }
+body :is(button,a):active { transform: scale(.97); }
+body :is(.actions button[aria-pressed=true],button.primary,.profile-dialog button[type=submit],a.youth-link[href="youth.html"]) {
+  position: relative;
+  overflow: hidden;
+  color: #301a08;
+  background: var(--gold) padding-box,var(--rim) border-box;
+  box-shadow: 0 4px 16px #ffbd4326;
+  font-weight: 800;
+}
+h1::after, :is(.portrait,.person-photo,.pastor-photo,button.primary,.profile-dialog button[type=submit],a.youth-link[href="youth.html"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg,transparent 35%,#fffbea80 50%,transparent 65%);
+  animation: sweep 6s ease-in-out infinite;
+}
+h1::after {
+  background: linear-gradient(112deg,transparent 40%,#ffecad47 49%,#fff9de99 50%,transparent 56%);
+  mask: linear-gradient(transparent,#000 50%,transparent);
+}
+body :is(button.portrait,button.person-photo,button.pastor-photo,span.pastor-photo):not(:has(img))::after {
+  background: linear-gradient(112deg,transparent 35%,#fffbea33 50%,transparent 65%);
+}
+button.person-photo { overflow: hidden; }
+@media (hover: hover) {
+  button.person-photo:hover { overflow: visible; }
+  button.person-photo:hover::after { display: none; }
+}
+@keyframes sweep {
+  0%,72% { transform: translateX(-100%); opacity: 0; }
+  76%,95% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+/* 창의 스크롤 위치와 무관하게 금테를 고정한다. */
+body dialog[open] {
+  position: fixed;
+  background: linear-gradient(145deg,#311b29f5,#131222fa) padding-box,
+              linear-gradient(130deg,#ffde95bb,#a3723959,#ffda8caa) border-box;
+  border: 1px solid transparent;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 18px #ffe8ab0e,0 18px 60px #0008;
+  animation: reveal .25s ease-out;
+}
+@media (hover: hover) {
+  body dialog[open]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 32px #ffc15626;
+  }
+}
+dialog::backdrop, .profile-dialog::backdrop {
+  background: #040411c9;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+@keyframes reveal {
+  from { transform: scale(.96); opacity: 0; }
+}
+
+/* 현황표 */
+#gate, #summary {
+  border: 1px solid transparent;
+  background: linear-gradient(130deg,#401827ba,#151525da);
+}
+#gate { padding: 22px; }
+#credentials .muted { margin-bottom: 16px; }
+#enter { width: 100%; }
+#summary { padding: 18px; gap: 16px 10px; }
+#summary b { color: var(--muted); font-size: 16px; }
+#summary strong { color: var(--accent); font-size: 20px; }
+#summary div:nth-child(-n+3) strong { font-size: clamp(24px,6.4vw,30px); }
+#summary div:last-child { border-top: 1px solid #ffc7654d; padding-top: 10px; }
+.past, button:disabled { opacity: 1; color: var(--muted); }
+nav {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 0;
+  overflow: visible;
+  margin-top: 12px;
+  padding: 0;
+  border-block: 1px solid #ffc76540;
+  background: #130e1b99;
+}
+nav button {
+  padding-inline: 2px;
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+}
+nav button[aria-pressed=true] {
+  color: var(--accent);
+  background: linear-gradient(transparent,#ffbb411c);
+}
+nav button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10% 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--gold);
+  box-shadow: 0 0 9px #ffbb4599;
+  animation: slide .32s ease-out;
+}
+@keyframes slide {
+  from { transform: translateX(-35%) scaleX(.25); opacity: 0; }
+}
+@media (min-width: 760px) {
+  nav { grid-template-columns: repeat(9,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  body :is(button,a,.profile,.district,.elders li,.training-card,.pastor-card,article,.box,dialog,#gate,.person-photo img) {
+    transform: none !important;
+  }
+  h1::after, .bling-sky, :is(.portrait,.pastor-photo,.person-photo,button.primary,.profile-dialog button[type=submit],a.youth-link)::after {
+    display: none;
+  }
+}
