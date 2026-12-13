@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <meta name="theme-color" content="#0b0d12">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>세계로 중앙 교회 조직도 · 교구 관리</title>
   <style>
@@ -427,6 +428,27 @@
       .district .portrait-tools { grid-row: span 2; }
       .range { justify-self: start; margin-left: 0; }
     }
+
+    /* ===== 아이언맨 테마: 핫로드 레드 + 금빛 + 아크 리액터 하늘빛 ===== */
+    :root { color-scheme: dark; --paper:#0b0d12; --card:#17121a; --ink:#f4ece0; --muted:#b9a99a; --accent:#f2b632; --soft:#2a1518; --line:#4a3032; --arc:#5ee7ff; }
+    body { background: radial-gradient(circle at 50% -10%, rgba(94,231,255,.10) 0%, transparent 45%), radial-gradient(circle at 100% 100%, rgba(200,16,46,.18) 0%, transparent 50%), #0b0d12; background-attachment: fixed; color: var(--ink); }
+    .top { background: #120e15; border-bottom: 2px solid var(--accent); }
+    h1 { color: #ffe7a8; text-shadow: 0 0 22px rgba(200,16,46,.7); }
+    .hierarchy { background: linear-gradient(160deg,#2a1218 0%,#18121a 45%,#121018 100%); border-color: color-mix(in srgb, var(--accent) 45%, #3a2a2c); box-shadow: 0 0 0 1px rgba(200,16,46,.25), 0 16px 34px -18px rgba(0,0,0,.8); }
+    .profile { background: #1d1418; border-color: color-mix(in srgb, var(--accent) 40%, #3a2a2c); }
+    .primary { background: linear-gradient(135deg,#e0182f 0%,#a50d22 55%,#6e0816 100%); border-color: var(--accent); color: #ffe7a8; box-shadow: 0 0 16px rgba(94,231,255,.35); }
+    .primary .portrait { background: #6e0816; color: #ffe7a8; }
+    .portrait { box-shadow: 0 0 0 2px rgba(242,182,50,.5); }
+    .portrait:hover { box-shadow: 0 0 0 2px var(--arc), 0 0 14px rgba(94,231,255,.6); }
+    .stem { background: var(--accent); }
+    .profile-dialog button[type="submit"] { background: linear-gradient(135deg,#e0182f,#7a0a19); color: #ffe7a8; border-color: var(--accent); }
+    .profile-dialog::backdrop { background: rgb(5 5 10 / 70%); }
+    .training-card :is(a, button):hover { background: var(--soft); border-color: var(--arc); }
+    .training-table [data-state="P"] { background: #0f3a44; color: #9ff0ff; }
+    .training-table [data-state="T"] { background: #4a3608; color: #ffd77a; }
+    .training-table [data-state="U"] { background: #4a0d16; color: #ff9aa6; }
+    input, select, textarea { background: #120e15; color: var(--ink); border-color: var(--line); }
+    input:focus, select:focus, textarea:focus { border-color: var(--arc); box-shadow: 0 0 0 3px rgba(94,231,255,.22); outline: none; }
   </style>
 </head>
 <body>
