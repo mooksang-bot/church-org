@@ -491,8 +491,8 @@
     input:focus, select:focus, textarea:focus { border-color: var(--arc); box-shadow: 0 0 0 3px rgba(94,231,255,.22); outline: none; }
     #dept-dialog.youth { font-size:18px; max-height:calc(100dvh - 16px); }
     .youth .dept-body { overflow:visible; }
-    .youth .dept-people.heads { display:block; }
-    .heads li { display:grid; grid-template-columns:160px 1fr; gap:12px; margin-bottom:16px; }
+    .youth .dept-people.heads { display:grid; grid-template-columns:160px 160px minmax(0,1fr); gap:12px; align-items:start; }
+    .heads li { display:grid; gap:0; }
     .heads section { border:1px solid var(--line); border-radius:12px; padding:10px; min-width:0; }
     .heads .info { min-height:44px; margin-top:5px; padding:6px; color:var(--accent); }
     .officers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
@@ -501,7 +501,8 @@
     .youth-link { display:block; padding:14px 8px; border:1px solid var(--accent); border-radius:10px; color:var(--accent); text-align:center; text-decoration:none; background:var(--soft); }
     .youth-link:last-child { margin-top:12px; font-weight:700; }
     @media(max-width:740px) {
-      .heads li { grid-template-columns:minmax(0,1fr); }
+      .youth .dept-people.heads { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .heads li.officers-li { grid-column:1 / -1; }
       .officers { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
   </style>
@@ -931,13 +932,13 @@
 
     function officerBox(group, records) {
       const box = document.createElement('section');
-      box.innerHTML = '<h3>임원진</h3><a class="youth-link" href="youth.html?tab=명단">비밀번호 입력 후 표시</a>';
+      box.innerHTML = '<h3>아론과 훌 청년부 임원진</h3><a class="youth-link" href="youth.html?tab=명단">비밀번호 입력 후 표시</a>';
       records.then(members => {
         if (!members) return;
         const grid = document.createElement('div');
         grid.className = 'officers';
         for (const role of ['회장','총무','서기','회계']) {
-          const member = members.find(m => m.group === group && m.role === role);
+          const member = members.find(m => (!group || m.group === group) && m.role === role);
           const card = document.createElement('button');
           card.type = 'button';
           card.innerHTML = '<span class="pastor-photo">사진</span><span></span><strong></strong>';
@@ -1019,7 +1020,7 @@
             info.textContent = '개인정보';
             info.onclick = showInfo;
             head.append(b, info);
-            li.append(head, officerBox(group, officers));
+            li.append(head);
           } else {
             b.addEventListener('click', showInfo);
             li.append(b);
@@ -1031,6 +1032,13 @@
             image.src = URL.createObjectURL(blob);
             photo.replaceChildren(image);
           });
+          ul.append(li);
+        }
+        if (youthHeads) {
+          // 임원진 박스는 하나만, 김은경 부장 칸 옆에
+          const li = document.createElement('li');
+          li.className = 'officers-li';
+          li.append(officerBox(null, officers));
           ul.append(li);
         }
         body.append(ul);
