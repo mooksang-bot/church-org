@@ -820,11 +820,11 @@
 
     // 누구에게나 보이는 기본 사진 (photos 폴더, 얼굴 중심 정사각형)
     // 파일 사진이 이 날짜 뒤에 직접 올린 사진보다 우선 (휴대폰에 남은 예전 사진 무시)
-    const DEFAULT_PHOTOS_TIME = Date.parse('2026-12-13T12:00:00Z');
+    const DEFAULT_PHOTOS_TIME = Date.parse('2026-12-13T12:24:36Z');
     const uploadedAfterDefault = button => {
       try { return Number(localStorage.getItem('church-org:photo-time:' + button.dataset.photo)) > DEFAULT_PHOTOS_TIME; } catch { return false; }
     };
-    const defaultPhotos = { yu: 'photos/yu.jpg', park: 'photos/park.jpg', jang: 'photos/jang.jpg', 'kim-byeonggu': 'photos/kim-byeonggu.jpg', song: 'photos/song.jpg', 'kim-yeonghyeon': 'photos/kim-yeonghyeon.jpg' };
+    const defaultPhotos = { yu: 'photos/yu.jpg?v=2', park: 'photos/park.jpg', jang: 'photos/jang.jpg?v=2', 'kim-byeonggu': 'photos/kim-byeonggu.jpg', song: 'photos/song.jpg', 'kim-yeonghyeon': 'photos/kim-yeonghyeon.jpg' };
 
     // 누구에게나 보이는 기본 소개 글 (브라우저에 저장한 글이 있으면 그게 우선)
     const defaultDetails = {
