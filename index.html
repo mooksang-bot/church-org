@@ -233,6 +233,7 @@
     .person-fields label { display: grid; gap: 4px; margin-top: 10px; font-size: 0.93rem; }
     .person-fields input { width: 100%; }
     .person-photo-tools { display: grid; justify-items: center; gap: 8px; margin-bottom: 12px; }
+    .person-photo-tools button.person-photo { cursor: default; }
     .person-photo-tools button.person-photo {
       position: relative;
       width: 125px;
@@ -1270,7 +1271,8 @@
       peek.className = 'photo-peek';
       peek.hidden = true;
       peek.append(new Image());
-      const photoAt = target => target.closest?.('.portrait, .pastor-photo, .person-photo, .elder-photo')?.querySelector('img');
+      // 개인 정보 창(대화 상자) 안에서는 확대하지 않음
+      const photoAt = target => target.closest?.('dialog') ? null : target.closest?.('.portrait, .pastor-photo, .elder-photo')?.querySelector('img');
       const place = event => {
         const size = 308, gap = 18;
         const x = event.clientX + gap + size > innerWidth ? event.clientX - gap - size : event.clientX + gap;

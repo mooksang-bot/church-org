@@ -121,11 +121,7 @@ function mountPersonProfiles(dialog) {
       }
     }
   });
-  photoButton.addEventListener('click', () => {
-    zoomImage.src = imageUrl;
-    zoomImage.alt = activePerson.name + ' 사진';
-    zoom.showModal();
-  });
+  // 개인 정보 창에서는 사진 확대 안 함 (사진 클릭 확대 삭제)
   find('close-person-zoom').addEventListener('click', () => zoom.close());
   zoom.addEventListener('close', () => zoomImage.removeAttribute('src'));
 
