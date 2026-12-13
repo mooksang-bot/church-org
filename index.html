@@ -821,7 +821,7 @@
       label.textContent = name;
       button.append(photo, label);
       button.setAttribute('aria-haspopup', 'dialog');
-      button.addEventListener('click', () => openPerson({ id: personKey(name), name }, null, '시무장로'));
+      button.addEventListener('click', () => openPerson({ id: personKey(name), name, photoUrl: elderPhotos[personKey(name)] }, null, '시무장로'));
       li.replaceChildren(button);
     }
     const storageKey = button => 'church-org:photo:' + button.dataset.photo;
