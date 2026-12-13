@@ -33,8 +33,8 @@
     }
   }
 
-  // 1기 인원 보고서 기준 기본 담당자 (2반은 미정)
-  const defaultManagers = { 1: '류준모 목사', 3: '박인찬 목사', 4: '장원영 목사', 5: '박인찬 목사' };
+  // 1기 인원 보고서 기준 기본 담당자
+  const defaultManagers = { 1: '류준모 목사', 2: '김병구 목사', 3: '박인찬 목사', 4: '장원영 목사', 5: '박인찬 목사' };
 
   function roster(number = activeClass) {
     const saved = read(classKey(number), {});
