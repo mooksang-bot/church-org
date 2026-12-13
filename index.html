@@ -806,7 +806,9 @@
     const profileDetails = document.querySelector('#profile-details');
     const profileStatus = document.querySelector('#profile-status');
     const profilePhoto = document.querySelector('#choose-profile-photo');
-    const openPerson = mountPersonProfiles(document.querySelector('#person-dialog'));
+    const openPersonRaw = mountPersonProfiles(document.querySelector('#person-dialog'));
+    // 앱에 넣어 둔 사진이 있는 사람은 어느 창에서 열어도 같은 사진
+    const openPerson = (person, group, role) => openPersonRaw({ ...person, photoUrl: person.photoUrl || namePhotos[personKey(person.name || '')] }, group, role);
     const openDistrictRoster = mountDistrictRoster(
       document.querySelector('#roster-dialog'),
       document.querySelectorAll('[data-district-total]'),
@@ -1137,6 +1139,7 @@
     }
     // 시무장로 사진: 교인 정보 창에 올린 사진(이름 기준)을 이름 위에 동그랗게
     const elderPhotos = { 'name:김경복': 'photos/elder-kim-gyeongbok.jpg?v=2', 'name:김미연': 'photos/elder-kim-miyeon.jpg', 'name:김이삭': 'photos/elder-kim-isak.jpg', 'name:마옥렬': 'photos/elder-ma-okryeol.jpg', 'name:박순구': 'photos/elder-park-soongu.jpg', 'name:송현주': 'photos/elder-song-hyeonju.jpg' };
+    const namePhotos = { ...elderPhotos, 'name:엄정남': 'photos/eom-jeongnam.jpg', 'name:이현미': 'photos/lee-hyeonmi.jpg' };
     async function loadElderPhotos() {
       for (const span of document.querySelectorAll('.elder-photo')) {
         const blob = await leaderPhoto(span.dataset.elder);
@@ -1171,7 +1174,7 @@
       photo.setAttribute('aria-label', title + ' 사진·정보 기록');
       photo.textContent = '사진 없음';
       const blob = await leaderPhoto(leaderId());
-      const fileSrc = kind === 'leader' && !localStorage.getItem(leaderNameKey(district, kind)) ? defaultPhotos['district-' + district] : '';
+      const fileSrc = namePhotos[leaderId()] || '';
       if ((blob || fileSrc) && currentDistrict === district) {
         const image = new Image();
         image.alt = title + ' 사진';
