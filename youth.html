@@ -55,9 +55,14 @@ th { color:var(--accent) }
 </style>
   <link rel="stylesheet" href="bling.css">
   <script defer src="bling.js"></script>
+<style>
+a.home-neon{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:44px;padding:8px 18px;border:2px solid #f2c75c;border-radius:12px;background:linear-gradient(135deg,#1f4a3c,#0e211c);color:#ffe7a8;font-weight:800;font-size:1.05rem;letter-spacing:.04em;text-decoration:none;white-space:nowrap;box-shadow:0 0 0 2px rgba(242,199,92,.35),0 0 14px rgba(242,199,92,.65),0 0 28px rgba(94,231,255,.35);text-shadow:0 0 6px rgba(255,231,168,.7)}
+@media (prefers-reduced-motion:no-preference){a.home-neon{animation:homeNeon 2s ease-in-out infinite}}
+@keyframes homeNeon{50%{box-shadow:0 0 0 2px rgba(242,199,92,.6),0 0 22px rgba(242,199,92,.9),0 0 40px rgba(94,231,255,.55)}}
+</style>
 </head>
 <body>
-<header class="row"><div><h1>아론과 훌 청년부 현황표</h1><p>담당 김병구 목사</p></div><a href="index.html" aria-label="홈">🏠</a></header>
+<header class="row"><div><h1>아론과 훌 청년부 현황표</h1><p>담당 김병구 목사</p></div><a class="home-neon" href="index.html">홈으로</a></header>
 <form id="gate">
   <h2 id="prompt">비밀번호 확인 중…</h2>
   <div id="credentials" hidden>
