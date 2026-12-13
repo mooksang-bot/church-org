@@ -1140,6 +1140,7 @@
     // 교구장·부교구장: 이름은 localStorage, 사진·정보는 교인 정보 창(IndexedDB)에 저장
     let currentDistrict;
     const defaultLeaders = { 1: '엄정남 권사', 2: '이현미 권사' };
+    const defaultDeputies = { 2: '배현주 권사' };
     const leaderTitle = (district, kind) => district + (kind === 'leader' ? '교구장' : '교구 부교구장');
     const leaderNameKey = (district, kind) => 'church-org:district-leader:' + district + ':' + kind;
     function leaderPhoto(id) {
@@ -1177,7 +1178,7 @@
       const input = card.querySelector('input');
       const photo = card.querySelector('.pastor-photo');
       card.querySelector('.card-tag').textContent = title;
-      try { input.value = localStorage.getItem(leaderNameKey(district, kind)) || (kind === 'leader' ? defaultLeaders[district] : '') || ''; } catch { input.value = ''; }
+      try { input.value = localStorage.getItem(leaderNameKey(district, kind)) || (kind === 'leader' ? defaultLeaders : defaultDeputies)[district] || ''; } catch { input.value = ''; }
       input.setAttribute('aria-label', title + ' 이름');
       input.onchange = () => {
         try { localStorage.setItem(leaderNameKey(district, kind), input.value.trim()); } catch {}
