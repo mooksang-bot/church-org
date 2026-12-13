@@ -1098,11 +1098,11 @@ function regView(){root.innerHTML=`<div class="shell"><div class="reg">
   on('#rBack',()=>go('cover'))}
 
 /* ---- 성도 화면 ---- */
-const IC={bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',home:'<path d="M3 11l9-7 9 7v9H4z"/><path d="M9 20v-6h6v6"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'};
+const IC={heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',home:'<path d="M3 11l9-7 9 7v9H4z"/><path d="M9 20v-6h6v6"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>',folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 function headHtml(right,under){const ps=pastorSrc(st.cover);return `<header class="head">${ps?`<span class="mark pm"><img src="${esc(ps)}" alt="담당 목사님 사진"></span>`:`<span class="mark" aria-hidden="true" style='background:${bgCss(st.cover)};background-size:cover;background-position:center'></span>`}
   <div class="t"><h1>${esc(st.cover.title)}</h1><p>${esc(st.cover.sub)}</p>${under||''}</div>${right}</header>`}
-function appView(){const tabs=[['home','홈 화면','home'],['lessons','기초반 지침 보기','book'],['notices','공지 보기','bell']];
+function appView(){const tabs=[['home','홈 화면','home'],['lessons','기초반 지침 보기','book'],['notices','공지 보기','bell'],['prayer','중보기도','heart']];
   if(!tabs.some(t=>t[0]===st.tab))st.tab='home';
   const right=isM()?`<button class="who m btn-like" id="toMaster">마스터 창</button>`:'';
   root.innerHTML=`<div class="shell"><div class="wrap"><header class="head nohp"><div class="t"><h1>${esc(st.cover.title)}</h1></div>${right}</header>
@@ -1110,7 +1110,18 @@ function appView(){const tabs=[['home','홈 화면','home'],['lessons','기초�
    <main class="wrap" id="body" style="max-width:none"></main></div></div>`;
   on('#toCover',()=>go('cover'));on('#toMaster',openMaster);
   $$('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='home'){st.tab='home';st.open=null;return go('cover')}st.tab=b.dataset.tab;st.open=null;window.scrollTo(0,0);render()});
-  ({home:homeTab,lessons:lessonsTab,materials:materialsTab,notices:noticesTab})[st.tab]()}
+  ({home:homeTab,lessons:lessonsTab,materials:materialsTab,notices:noticesTab,prayer:prayerTab})[st.tab]()}
+/* 중보기도: 제자2반 기도문 (종이 기도문 그대로) */
+const PRAYERS=[
+ ['박순구 · 오경화','백내장 수술 이후로 시력이 회복되질 않아서 안경을 맞출 수 없다고 합니다. 시력 회복을 위해서 기도해 주세요.'],
+ ['배현주','믿음의 가정 되도록 기도해 주세요.'],
+ ['엄정남','남편 손정현 성도 영·육으로 회복되어 믿음으로 성전에 나올 수 있도록 기도해 주세요.'],
+ ['김용복','기도의 영을 부어 주셔서 제직의 직분을 담대히 감당할 수 있도록 기도해 주세요.'],
+ ['오미숙','지금 살고 있는 장막이 잘 매매가 이루어져서 이전하는 데 어려움 없도록 기도해 주세요.'],
+ ['이지혜','남편 김은영 성도 구원받아 성전에 나올 수 있도록 기도해 주세요.'],
+ ['최덕순','남편 김강용 집사 새벽 1시부터 출근하여 24톤 화물차 운전하고 있습니다. 오가는 모든 길을 졸음운전 없이 안전과 평안 속에서 강건함으로 지켜 보호해 주시길 기도해 주세요.']];
+function prayerTab(){$('#body').innerHTML=`<section class="card"><p class="kicker">중보기도 · 제자2반 기도문</p><h2>서로를 위해 기도해요</h2>
+  ${PRAYERS.map(([n,t],i)=>`<div class="item"><h3><span class="mbadge">${i+1}</span> ${esc(n)}</h3><p>${esc(t)}</p></div>`).join('')}</section>`}
 function attHtml(n){const m=n.matId&&st.materials.find(x=>x.id===n.matId);if(!m)return '';
   const href=materialUrl(m);
   if(!href)return '<p class="small muted">첨부 자료 원본 없음</p>';
