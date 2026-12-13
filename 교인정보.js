@@ -162,7 +162,8 @@ function mountPersonProfiles(dialog) {
     status.textContent = '개인 정보를 불러오는 중입니다.';
     dialog.showModal();
     try {
-      const profile = await withProfileStore('readonly', store => store.get(person.id));
+      let profile = await withProfileStore('readonly', store => store.get(person.id));
+      if (!profile && person.legacyId && person.legacyId !== person.id) profile = await withProfileStore('readonly', store => store.get(person.legacyId));
       if (session !== currentSession) return;
       for (const name of fieldNames) form.elements[name].value = profile?.[name] ?? '';
       let photoBlob = profile?.photo;

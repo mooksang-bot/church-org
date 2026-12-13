@@ -808,7 +808,11 @@
     const profilePhoto = document.querySelector('#choose-profile-photo');
     const openPersonRaw = mountPersonProfiles(document.querySelector('#person-dialog'));
     // 앱에 넣어 둔 사진이 있는 사람은 어느 창에서 열어도 같은 사진
-    const openPerson = (person, group, role) => openPersonRaw({ ...person, photoUrl: person.photoUrl || namePhotos[personKey(person.name || '')] }, group, role);
+    // 같은 이름 = 같은 사람: 사진·기본 정보를 이름 기준 하나로 저장 (예전 위치별 기록은 legacyId로 읽어 옴)
+    const openPerson = (person, group, role) => {
+      const id = person.name ? personKey(person.name) : person.id;
+      return openPersonRaw({ ...person, id, legacyId: person.id, photoUrl: person.photoUrl || namePhotos[id] }, group, role);
+    };
     const openDistrictRoster = mountDistrictRoster(
       document.querySelector('#roster-dialog'),
       document.querySelectorAll('[data-district-total]'),
