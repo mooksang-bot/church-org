@@ -834,7 +834,7 @@ const st={master:db.isMaster(),uid:deviceId,cover:{...DEF_COVER},quizzes:[],even
   mpwOpen:false,mpwMsg:'',
   memos:[],menuOpen:false,
   leaderOk:null,lpwOpen:false,lpwMsg:'',lpwWrong:0,lpwWait:0,ltab:'home',lmonth:'',roster:[],att:{},lmemos:[],lDraft:{id:null,text:'',locked:false},lNote:'',rEdit:null,
-  view:'cover',tab:'home',mtab:'memo',open:null,editing:null,draft:null,busy:false,pwOpen:false,pwMsg:'',pwWrong:0,pwWait:0,allNotices:false,matKind:'file'};
+  view:new URLSearchParams(location.search).has('sheet')?'sheet':'cover',tab:'home',mtab:'memo',open:null,editing:null,draft:null,busy:false,pwOpen:false,pwMsg:'',pwWrong:0,pwWait:0,allNotices:false,matKind:'file'};
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -944,6 +944,7 @@ function _render(){document.querySelectorAll('body>.lecview').forEach(e=>e.remov
   if(st.view==='app'&&!canEnter())st.view='cover';
   if(st.view==='leader'&&!leaderUnlocked())st.view='cover';
   document.body.classList.toggle('mfit',st.view==='master');
+  if(st.view==='sheet')return sheetView();
   if(st.view==='cover')return coverView();
   if(st.view==='master')return masterView();
   if(st.view==='leader')return leaderView();
@@ -1492,7 +1493,7 @@ const ptuIn=(key,v,label,col)=>`<input class="ptuin ${v?'v'+v:''}" data-ptuin="$
 const sumHtml=vals=>{const c={P:0,T:0,U:0};vals.forEach(v=>{if(c[v]!==undefined)c[v]++});return `<span class="sm-s sP">P ${c.P}</span><span class="sm-s sT">T ${c.T}</span><span class="sm-s sU">U ${c.U}</span>`};
 const KO={'ㅔ':'P','ㅅ':'T','ㅕ':'U','ㅆ':'T'};
 function bindPtuIn(){$$('input.ptuin').forEach(inp=>{
-  const PICK=st.view==='master'||st.view==='leader';
+  const PICK=st.view==='master'||st.view==='leader'||st.view==='sheet';
   if(PICK){inp.readOnly=true;inp.setAttribute('inputmode','none');inp.classList.add('pick');inp.onclick=e=>{e.preventDefault();openPtuPick(inp)}}
   else inp.onfocus=()=>inp.select();
   inp.oninput=async()=>{let raw=inp.value.slice(-1);raw=KO[raw]||raw.toUpperCase();
@@ -1539,7 +1540,7 @@ function lRoster(){document.body.classList.add('lroster');const ed=st.rEdit&&st.
     <p class="pz-top">${t.length?`지금 1등: <b>${t.map(r=>esc(r.name)).join(', ')}</b> · ${ptsOf(t[0])}점`:(st.view==='leader'?'아직 포인트를 받은 사람이 없어요.':'이름 옆 <b>+</b> 버튼을 누를 때마다 1점씩 쌓여요.')}</p>
     ${st.view==='master'?`<div class="row"><input id="przIn" maxlength="60" value="${esc(st.prize||'')}" placeholder="상품 이름 (예: 문화상품권 1만 원)" aria-label="1등 상품"><button class="btn pri" id="przSave">상품 저장</button>${E?'<button class="btn danger" id="ptReset">포인트 모두 0점으로</button>':''}</div>`:''}</section>`}
   h+=`<section class="card rcard"><div class="rhd"><div class="rtop"><div class="rkl"><p class="kicker">제자 명단 · ${st.roster.length}명</p><p class="rleg" aria-label="P 출석, T 지각, U 무단 결석"><span><b class="lk vP">P</b>출석</span><span><b class="lk vT">T</b>지각</span><span><b class="lk vU">U</b>무단 결석</span></p></div>
-      <div class="row">${st.view==='master'?'<button class="btn sm" id="rHome">홈으로</button>':''}<button class="btn sm" id="wPrev" aria-label="이전 4주">‹ 4주</button><button class="btn sm" id="wNext" aria-label="다음 4주">4주 ›</button>
+      <div class="row">${st.view==='master'||st.view==='sheet'?'<button class="btn sm" id="rHome">홈으로</button>':''}<button class="btn sm" id="wPrev" aria-label="이전 4주">‹ 4주</button><button class="btn sm" id="wNext" aria-label="다음 4주">4주 ›</button>
       ${st.rEdit?'':'<button class="btn sm pri" id="rAdd">+ 추가</button>'}<button class="btn sm ${E?'on':''}" id="rMng">${E?'관리 끝':'수정·삭제'}</button></div></div>${pzH}</div>
     ${st.roster.length?`<div class="tblwrap"><table class="att rtab"><thead><tr><th scope="col">번호</th><th scope="col">이름</th><th scope="col">직분</th><th scope="col" class="ph">연락처</th>
       ${W.map(w=>`<th scope="col" class="wkh"><span class="lg">${w.label}</span><span class="sh">${w.label.replace(/월0?/,"/").replace("일","")}</span></th>`).join('')}<th scope="col" class="sumh">한 달 출결</th>${E?'<th scope="col" class="mng">관리</th>':''}</tr></thead><tbody>
@@ -1561,7 +1562,7 @@ function lRoster(){document.body.classList.add('lroster');const ed=st.rEdit&&st.
   $$('[data-pt]').forEach(b=>{let t=0,lp=false;const clr=()=>clearTimeout(t);
     b.onpointerdown=()=>{lp=false;clr();t=setTimeout(async()=>{lp=true;const r=st.roster.find(x=>x.id===b.dataset.pt);if(!r)return;const o={...plain(r),points:0,updatedAt:Date.now()};upsert(st.roster,o);await write(()=>db.collection('roster').doc(o.id).set(rosterBody(o)));toast(r.name+' 포인트를 0점으로 돌렸어요.');render()},700)};
     b.onpointerup=b.onpointerleave=b.onpointercancel=clr;b.oncontextmenu=e=>e.preventDefault();
-    b.onclick=()=>{if(lp){lp=false;return}addPoint(b.dataset.pt,1)}});on('#rHome',()=>go('cover'));
+    b.onclick=()=>{if(lp){lp=false;return}addPoint(b.dataset.pt,1)}});on('#rHome',()=>st.view==='sheet'?location.href='index.html':go('cover'));
   $$('[data-ptm]').forEach(b=>b.onclick=()=>addPoint(b.dataset.ptm,-1));
   on('#przSave',async()=>{await savePrize($('#przIn').value.trim());render()});
   const pi=$('#przIn');if(pi)pi.onkeydown=e=>{if(e.key==='Enter')$('#przSave').click()};
@@ -1587,6 +1588,8 @@ function lMemo(){const D=st.lDraft;
 
 /* ---- 마스터 창 ---- */
 const MSECT=[['memo','공지하기'],['lecture','강의 시작'],['att','출석부'],['quiz','퀴즈'],['lessons','훈련 과정 입력'],['guide','기초반 지침서'],['materials','자료 올리기'],['pastor','목사님 사진'],['members','성도 명단'],['pw','입장 비밀번호'],['settings','설정']];
+/* 조직도에서 바로 여는 출석부 창 (?class=N&sheet=1): 앱 화면 없이 명단·출석만 */
+function sheetView(){root.innerHTML='<div class="shell m"><div class="wrap"><main class="wrap" id="body" style="max-width:none"></main></div></div>';document.body.classList.add('mbareh');leadSub();lRoster()}
 function masterView(){if(!MSECT.some(x=>x[0]===st.mtab)||st.mtab==='quiz')st.mtab='memo';const cur=MSECT.find(x=>x[0]===st.mtab);
   root.innerHTML=`<div class="shell m"><div class="wrap">${headHtml('',`<span class="mbadge under">마스터 창</span>`)}
     <div class="qbar"><div class="qcol"><button class="btn" id="qHome">홈으로 가기</button></div><button class="btn ${st.mtab==='guide'?'on':''}" id="qUp">기초반 지침서</button><button class="btn ${st.mtab==='att'?'on':''}" id="qAtt">출석부</button><button class="btn lecbtn ${st.mtab==='lecture'?'on':''}" id="qLec">강의 시작</button>${st.mtab==='guide'?`<button class="btn" id="gUp" title="PDF·사진·영상 · 첨부 합계 32KB까지" ${st.busy?'disabled':''}>${st.busy?'올리는 중…':'파일 올리기'}</button><input id="gFile" type="file" hidden multiple accept="application/pdf,image/*,video/*,.txt">`:''}</div>
