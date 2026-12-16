@@ -208,18 +208,22 @@
       border-top: 1px solid var(--line);
     }
     .roster-row h3 { color: var(--accent); font-size: 1rem; }
-    .roster-dialog .roster-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; padding: 4px 2px; align-items: start; }
-    .roster-dialog .zone-card { display: block; padding: 10px; border: 1px solid var(--accent, #e6c06a); border-radius: 14px; background: var(--card); }
+    .roster-dialog .roster-list, .zone-grid { margin: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; padding: 4px 2px; align-items: start; }
+    .zone-card { display: block; padding: 10px; border: 1px solid var(--accent, #e6c06a); border-radius: 14px; background: var(--card); }
     .zone-card:has(.zone-members:not([hidden])) { grid-column: 1 / -1; }
-    .roster-dialog .zone-head { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 4px 6px; border: 0; background: none; color: var(--accent); font-weight: 700; cursor: pointer; }
+    .zone-head { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 4px 6px; border: 0; background: none; color: var(--accent); font-weight: 700; cursor: pointer; }
     .zone-head span { color: var(--muted); font-size: .8rem; }
     .zone-leaders { display: flex; justify-content: space-around; gap: 6px; margin-top: 6px; }
-    .roster-dialog .zone-person { display: grid; justify-items: center; gap: 2px; padding: 4px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+    .zone-person { display: grid; justify-items: center; gap: 2px; padding: 4px; border: 0; background: none; color: var(--ink); cursor: pointer; }
     .zone-photo { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; border: 2px solid var(--accent, #e6c06a); background: var(--soft); font-weight: 700; }
     .zone-photo img { width: 100%; height: 100%; object-fit: cover; }
     .zone-person strong { font-size: .9rem; }
     .zone-person small { color: var(--muted); font-size: .72rem; }
-    .roster-dialog .zone-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 10px 0 0; padding: 10px 0 0 1.6em; border-top: 1px solid var(--line); }
+    ol.zone-members.roster-names { display: block; margin: 10px 0 0; padding: 10px 0 0 2em; border-top: 1px solid var(--line); }
+    .zone-members li { margin: 5px 0; }
+    .zone-members li::marker { color: var(--muted); }
+    ol.zone-members button small { display: inline; margin-left: 8px; }
+    ol.zone-members.roster-names[hidden] { display: none; }
     .zone-members li em { margin-left: 4px; color: var(--muted); font-size: .72rem; font-style: normal; }
     .roster-roles {
       margin: 0;
@@ -230,7 +234,7 @@
     .roster-roles dt { color: var(--muted); font-size: 0.8rem; }
     .roster-roles dd { margin: 3px 0 0; overflow-wrap: anywhere; }
     .roster-names { display: flex; flex-wrap: wrap; gap: 5px; }
-    .roster-dialog .roster-names button {
+    .roster-dialog .roster-names button, .zone-grid .roster-names button {
       max-width: 100%;
       padding: 4px 9px;
       background: var(--card);
@@ -238,7 +242,7 @@
       font-size: 0.9rem;
     }
     .roster-dialog .roster-names button:hover { background: var(--soft); }
-    .roster-dialog .roster-names button small { display: block; color: var(--muted); font-size: .75rem; font-weight: 400; }
+    .roster-names button small { display: block; color: var(--muted); font-size: .75rem; font-weight: 400; }
     .member-pop { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 60%); }
     .member-pop[hidden] { display: none; }
     .member-pop-box { width: min(340px, 100%); max-height: 90vh; overflow: auto; padding: 18px; border: 1px solid var(--accent, #e6c06a); border-radius: 16px; background: var(--card); color: var(--ink); text-align: center; }
@@ -355,7 +359,7 @@
     .elder-photo { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; border: 2px solid var(--line); background: var(--soft); color: var(--muted); font-size: 1.8rem; font-weight: 700; }
     .elder-photo img { width: 100%; height: 100%; object-fit: cover; }
     .elders button:hover { color: var(--ink); background: var(--soft); }
-    .districts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .districts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; gap: 12px; align-items: start; }
     .district {
       --district-portrait-size: 119.23px;
       display: flex;
@@ -492,7 +496,7 @@
       .profile { padding-inline: 6px; }
       .name { font-size: 1.267rem; }
       .elders { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .districts { grid-template-columns: 1fr; gap: 8px; }
+      .districts { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; gap: 8px; }
       .training-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .training-body { grid-template-columns: minmax(0, 1fr); }
     }
@@ -654,6 +658,7 @@
           </div>
           <p class="range">1구역~10구역</p>
         </li>
+        <li class="zones-cell"><ol class="zone-grid" data-zones="1" aria-label="1교구 구역"></ol></li>
         <li class="district" id="district-2">
           <div class="portrait-tools">
             <button class="portrait" type="button" data-photo="district-2" data-district="2"
@@ -670,6 +675,7 @@
           </div>
           <p class="range">11구역~20구역</p>
         </li>
+        <li class="zones-cell"><ol class="zone-grid" data-zones="2" aria-label="2교구 구역"></ol></li>
       </ul>
     </section>
     <section class="section" aria-labelledby="training-heading">
@@ -1315,7 +1321,7 @@
 
     // 구역 명단: 이름 아래 연락처, 이름 누르면 큰 사진 + 기본 정보 (휴대폰도)
     {
-      const rosterList = document.querySelector('#roster-list');
+      const zoneRoots = document.querySelectorAll('#roster-list, .zone-grid');
       const profileOf = id => new Promise(resolve => {
         const request = indexedDB.open('church-org-people', 1);
         request.onupgradeneeded = () => request.result.createObjectStore('profiles');
@@ -1328,11 +1334,11 @@
       });
       const nameOf = button => button.dataset.name || button.firstChild.textContent.trim();
       const fillPhones = () => {
-        for (const button of rosterList.querySelectorAll('.roster-names button')) {
+        for (const button of document.querySelectorAll(':is(#roster-list, .zone-grid) .roster-names button')) {
           const small = button.querySelector('small') ?? button.appendChild(document.createElement('small'));
           profileOf(personKey(nameOf(button))).then(profile => { small.textContent = profile?.phone || '연락처 없음'; });
         }
-        for (const box of rosterList.querySelectorAll('.zone-person')) {
+        for (const box of document.querySelectorAll('.zone-person')) {
           const id = personKey(box.dataset.name);
           profileOf(id).then(profile => {
             const img = new Image();
@@ -1342,7 +1348,8 @@
           });
         }
       };
-      new MutationObserver(fillPhones).observe(rosterList, { childList: true });
+      const observer = new MutationObserver(fillPhones);
+      zoneRoots.forEach(root => observer.observe(root, { childList: true }));
       document.addEventListener('person-saved', fillPhones);
 
       const pop = document.createElement('div');
@@ -1350,8 +1357,8 @@
       pop.hidden = true;
       pop.addEventListener('click', event => { if (event.target === pop) pop.hidden = true; });
       let bypass = false;
-      rosterList.addEventListener('click', async event => {
-        const button = event.target.closest('.roster-names button, .zone-person');
+      document.addEventListener('click', async event => {
+        const button = event.target.closest?.(':is(#roster-list, .zone-grid) :is(.roster-names button, .zone-person)');
         if (!button || bypass) return;
         event.stopImmediatePropagation();
         const name = nameOf(button);
@@ -1385,7 +1392,7 @@
         box.append(photo, title, list, actions);
         pop.replaceChildren(box);
         document.querySelector('.name-card')?.setAttribute('hidden', '');
-        document.querySelector('#roster-dialog').append(pop);
+        (button.closest('dialog') ?? document.body).append(pop);
         pop.hidden = false;
         close.focus();
       }, true);

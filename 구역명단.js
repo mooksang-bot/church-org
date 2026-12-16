@@ -199,7 +199,13 @@ function mountDistrictRoster(dialog, totals, openPerson) {
     return row;
   }
 
+  // 첫 화면 교구 카드 아래 구역 박스
+  function renderZones() {
+    for (const grid of document.querySelectorAll('[data-zones]')) grid.replaceChildren(...districtGroups(Number(grid.dataset.zones)).map(makeRow));
+  }
+
   function showList() {
+    renderZones();
     list.replaceChildren(...groupNumbers.map(makeRow));
     list.hidden = actions.hidden = false;
     form.hidden = true;
@@ -264,6 +270,7 @@ function mountDistrictRoster(dialog, totals, openPerson) {
   });
 
   renderTotals();
+  renderZones();
   // 구글 시트 명단: 모두가 같은 명단을 본다. 고치기는 마스터만 시트에서.
   addButton.hidden = true;
   editButton.hidden = !rosterMaster;
@@ -274,8 +281,11 @@ function mountDistrictRoster(dialog, totals, openPerson) {
   }, true);
   const refreshSheet = async () => {
     try {
-      sheetGroups = await loadRosterSheet();
+      const next = await loadRosterSheet();
+      if (JSON.stringify(next) === JSON.stringify(sheetGroups)) return; // 그대로면 다시 그리지 않음 (펼친 명단 유지)
+      sheetGroups = next;
       renderTotals();
+      renderZones();
       if (dialog.open && form.hidden) showList();
     } catch {}
   };
