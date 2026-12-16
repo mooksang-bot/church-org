@@ -144,29 +144,58 @@ function mountDistrictRoster(dialog, totals, openPerson) {
     };
   }
 
+  // 구역 박스: 구역장·부구역장 사진+이름+직분, "N구역"을 누르면 전체 명단이 순서대로 펼쳐짐
   function makeRow(number) {
     const { leader, deputy, members } = groupPeople(number, loadGroup(number));
     const row = element('li');
-    row.className = 'roster-row';
-    const fields = element('dl');
-    fields.className = 'roster-roles';
+    row.className = 'roster-row zone-card';
+    const head = element('button');
+    head.type = 'button';
+    head.className = 'zone-head';
+    head.setAttribute('aria-expanded', 'false');
+    const heading = element('h3', number + '구역');
+    const count = [leader, deputy, members].flat().filter(person => person.name).length;
+    head.append(heading, element('span', count + '명 ▾'));
+    const leaders = element('div');
+    leaders.className = 'zone-leaders';
+    for (const [label, person] of [['구역장', leader[0]], ['부구역장', deputy[0]]]) {
+      if (!person?.name) continue;
+      const box = element('button');
+      box.type = 'button';
+      box.className = 'zone-person';
+      box.dataset.name = person.name;
+      box.dataset.role = label;
+      box.setAttribute('aria-label', label + ' ' + person.name + ' 사진·정보');
+      box.addEventListener('click', () => openPerson(person, number, label));
+      const photo = element('span', person.name[0]);
+      photo.className = 'zone-photo';
+      box.append(photo, element('strong', person.name), element('small', label));
+      leaders.append(box);
+    }
+    const list = element('ol');
+    list.className = 'zone-members roster-names';
+    list.hidden = true;
     for (const [label, people] of [['구역장', leader], ['부구역장', deputy], ['구역원', members]]) {
-      const field = element('div');
-      const names = element('dd');
-      names.className = 'roster-names';
       for (const person of people) {
         if (!person.name) continue;
+        const item = element('li');
         const button = element('button', person.name);
         button.type = 'button';
+        button.dataset.role = label;
         button.setAttribute('aria-haspopup', 'dialog');
         button.addEventListener('click', () => openPerson(person, number, label));
-        names.append(button);
+        item.append(button);
+        if (label !== '구역원') item.append(element('em', label));
+        list.append(item);
       }
-      if (!names.childElementCount) names.textContent = '등록된 이름 없음';
-      field.append(element('dt', label), names);
-      fields.append(field);
     }
-    row.append(element('h3', number + '구역'), fields);
+    if (!list.childElementCount) list.append(element('li', '등록된 이름 없음'));
+    head.addEventListener('click', () => {
+      list.hidden = !list.hidden;
+      head.setAttribute('aria-expanded', String(!list.hidden));
+      head.lastChild.textContent = count + '명 ' + (list.hidden ? '▾' : '▴');
+    });
+    row.append(head, leaders, list);
     return row;
   }
 

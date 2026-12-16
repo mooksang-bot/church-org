@@ -208,6 +208,19 @@
       border-top: 1px solid var(--line);
     }
     .roster-row h3 { color: var(--accent); font-size: 1rem; }
+    .roster-dialog .roster-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; padding: 4px 2px; align-items: start; }
+    .roster-dialog .zone-card { display: block; padding: 10px; border: 1px solid var(--accent, #e6c06a); border-radius: 14px; background: var(--card); }
+    .zone-card:has(.zone-members:not([hidden])) { grid-column: 1 / -1; }
+    .roster-dialog .zone-head { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 4px 6px; border: 0; background: none; color: var(--accent); font-weight: 700; cursor: pointer; }
+    .zone-head span { color: var(--muted); font-size: .8rem; }
+    .zone-leaders { display: flex; justify-content: space-around; gap: 6px; margin-top: 6px; }
+    .roster-dialog .zone-person { display: grid; justify-items: center; gap: 2px; padding: 4px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+    .zone-photo { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; border: 2px solid var(--accent, #e6c06a); background: var(--soft); font-weight: 700; }
+    .zone-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .zone-person strong { font-size: .9rem; }
+    .zone-person small { color: var(--muted); font-size: .72rem; }
+    .roster-dialog .zone-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 10px 0 0; padding: 10px 0 0 1.6em; border-top: 1px solid var(--line); }
+    .zone-members li em { margin-left: 4px; color: var(--muted); font-size: .72rem; font-style: normal; }
     .roster-roles {
       margin: 0;
       display: grid;
@@ -1313,11 +1326,20 @@
           get.onerror = () => resolve(null);
         };
       });
-      const nameOf = button => button.firstChild.textContent.trim();
+      const nameOf = button => button.dataset.name || button.firstChild.textContent.trim();
       const fillPhones = () => {
         for (const button of rosterList.querySelectorAll('.roster-names button')) {
           const small = button.querySelector('small') ?? button.appendChild(document.createElement('small'));
           profileOf(personKey(nameOf(button))).then(profile => { small.textContent = profile?.phone || '연락처 없음'; });
+        }
+        for (const box of rosterList.querySelectorAll('.zone-person')) {
+          const id = personKey(box.dataset.name);
+          profileOf(id).then(profile => {
+            const img = new Image();
+            img.alt = '';
+            img.src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id, box.dataset.name);
+            box.querySelector('.zone-photo').replaceChildren(img);
+          });
         }
       };
       new MutationObserver(fillPhones).observe(rosterList, { childList: true });
@@ -1329,14 +1351,14 @@
       pop.addEventListener('click', event => { if (event.target === pop) pop.hidden = true; });
       let bypass = false;
       rosterList.addEventListener('click', async event => {
-        const button = event.target.closest('.roster-names button');
+        const button = event.target.closest('.roster-names button, .zone-person');
         if (!button || bypass) return;
         event.stopImmediatePropagation();
         const name = nameOf(button);
         const id = personKey(name);
         const profile = await profileOf(id);
         const src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id);
-        const role = button.closest('div')?.querySelector('dt')?.textContent ?? '';
+        const role = button.dataset.role ?? '';
         const area = button.closest('.roster-row')?.querySelector('h3')?.textContent ?? '';
         const box = document.createElement('div');
         box.className = 'member-pop-box';
@@ -1410,16 +1432,16 @@
         };
       });
       document.addEventListener('pointerover', async event => {
-        const button = event.target.closest?.('.roster-names button');
+        const button = event.target.closest?.('.roster-names button, .zone-person');
         if (!button) return;
-        const name = button.firstChild.textContent.trim();
+        const name = button.dataset.name || button.firstChild.textContent.trim();
         if (hoverName === name && !card.hidden) return;
         hoverName = name;
         const id = personKey(name);
         const profile = await getProfile(id);
         if (hoverName !== name) return;
         const src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id);
-        const role = button.closest('div')?.querySelector('dt')?.textContent ?? '';
+        const role = button.dataset.role ?? '';
         const area = button.closest('.roster-row')?.querySelector('h3')?.textContent ?? '';
         const rows = [['구역', [area, role].filter(Boolean).join(' · ')], ['직분', profile?.position], ['연락처', profile?.phone], ['주소', profile?.address]];
         card.replaceChildren();
@@ -1443,7 +1465,7 @@
         card.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px';
       });
       document.addEventListener('pointerout', event => {
-        const button = event.target.closest?.('.roster-names button');
+        const button = event.target.closest?.('.roster-names button, .zone-person');
         if (button && !button.contains(event.relatedTarget)) { card.hidden = true; hoverName = ''; }
       });
       document.addEventListener('pointerout', event => {
