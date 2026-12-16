@@ -225,6 +225,16 @@
       font-size: 0.9rem;
     }
     .roster-dialog .roster-names button:hover { background: var(--soft); }
+    .roster-dialog .roster-names button small { display: block; color: var(--muted); font-size: .75rem; font-weight: 400; }
+    .member-pop { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 60%); }
+    .member-pop[hidden] { display: none; }
+    .member-pop-box { width: min(340px, 100%); max-height: 90vh; overflow: auto; padding: 18px; border: 1px solid var(--accent, #e6c06a); border-radius: 16px; background: var(--card); color: var(--ink); text-align: center; }
+    .member-pop .name-card-photo { width: min(240px, 70vw); height: min(240px, 70vw); }
+    .member-pop strong { display: block; margin-bottom: 10px; font-size: 1.3rem; }
+    .member-pop dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 14px; text-align: left; }
+    .member-pop dt { color: var(--muted); }
+    .member-pop dd { margin: 0; overflow-wrap: anywhere; }
+    .member-pop .dialog-actions { justify-content: center; }
     .roster-actions { justify-content: flex-end; }
     .roster-editor { overflow: auto; padding: 2px 3px; }
     .roster-editor label { display: grid; gap: 4px; margin-top: 8px; font-size: 0.9rem; }
@@ -1281,6 +1291,75 @@
       button.savedTimer = setTimeout(() => button.classList.remove('saved-check'), 1500);
     }, true);
 
+    // 구역 명단: 이름 아래 연락처, 이름 누르면 큰 사진 + 기본 정보 (휴대폰도)
+    {
+      const rosterList = document.querySelector('#roster-list');
+      const profileOf = id => new Promise(resolve => {
+        const request = indexedDB.open('church-org-people', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('profiles');
+        request.onerror = () => resolve(null);
+        request.onsuccess = () => {
+          const get = request.result.transaction('profiles').objectStore('profiles').get(id);
+          get.onsuccess = () => resolve(get.result ?? null);
+          get.onerror = () => resolve(null);
+        };
+      });
+      const nameOf = button => button.firstChild.textContent.trim();
+      const fillPhones = () => {
+        for (const button of rosterList.querySelectorAll('.roster-names button')) {
+          const small = button.querySelector('small') ?? button.appendChild(document.createElement('small'));
+          profileOf(personKey(nameOf(button))).then(profile => { small.textContent = profile?.phone || '연락처 없음'; });
+        }
+      };
+      new MutationObserver(fillPhones).observe(rosterList, { childList: true });
+      document.addEventListener('person-saved', fillPhones);
+
+      const pop = document.createElement('div');
+      pop.className = 'member-pop';
+      pop.hidden = true;
+      pop.addEventListener('click', event => { if (event.target === pop) pop.hidden = true; });
+      let bypass = false;
+      rosterList.addEventListener('click', async event => {
+        const button = event.target.closest('.roster-names button');
+        if (!button || bypass) return;
+        event.stopImmediatePropagation();
+        const name = nameOf(button);
+        const id = personKey(name);
+        const profile = await profileOf(id);
+        const src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '');
+        const role = button.closest('div')?.querySelector('dt')?.textContent ?? '';
+        const area = button.closest('.roster-row')?.querySelector('h3')?.textContent ?? '';
+        const box = document.createElement('div');
+        box.className = 'member-pop-box';
+        const photo = document.createElement('div');
+        photo.className = 'name-card-photo';
+        if (src) { const img = new Image(); img.src = src; img.alt = name + ' 사진'; photo.append(img); } else photo.textContent = name[0];
+        const title = document.createElement('strong');
+        title.textContent = name;
+        const list = document.createElement('dl');
+        for (const [label, value] of [['구역', [area, role].filter(Boolean).join(' · ')], ['직분', profile?.position], ['연락처', profile?.phone], ['주소', profile?.address]]) {
+          const dt = document.createElement('dt'); dt.textContent = label;
+          const dd = document.createElement('dd');
+          if (label === '연락처' && value) { const a = document.createElement('a'); a.href = 'tel:' + value.replace(/[^\d+]/g, ''); a.textContent = value; dd.append(a); }
+          else dd.textContent = value || '—';
+          list.append(dt, dd);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'dialog-actions';
+        const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '정보 기록';
+        edit.onclick = () => { pop.hidden = true; bypass = true; button.click(); bypass = false; };
+        const close = document.createElement('button'); close.type = 'button'; close.textContent = '닫기';
+        close.onclick = () => { pop.hidden = true; button.focus(); };
+        actions.append(edit, close);
+        box.append(photo, title, list, actions);
+        pop.replaceChildren(box);
+        document.querySelector('.name-card')?.setAttribute('hidden', '');
+        document.querySelector('#roster-dialog').append(pop);
+        pop.hidden = false;
+        close.focus();
+      }, true);
+    }
+
     // 마우스를 사진에 올리면 크게 보여 줌 (마우스가 있는 기기만)
     if (matchMedia('(hover: hover)').matches) {
       const peek = document.createElement('div');
@@ -1324,7 +1403,7 @@
       document.addEventListener('pointerover', async event => {
         const button = event.target.closest?.('.roster-names button');
         if (!button) return;
-        const name = button.textContent.trim();
+        const name = button.firstChild.textContent.trim();
         if (hoverName === name && !card.hidden) return;
         hoverName = name;
         const id = personKey(name);
