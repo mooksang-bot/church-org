@@ -1642,7 +1642,7 @@
       peek.hidden = true;
       peek.append(new Image());
       // 개인 정보 창(대화 상자) 안에서는 확대하지 않음
-      const photoAt = target => target.closest?.('dialog, .training-photo') ? null : target.closest?.('.portrait, .pastor-photo, .elder-photo')?.querySelector('img');
+      const photoAt = target => target.closest?.('dialog, .training-photo, .district') ? null : target.closest?.('.portrait, .pastor-photo, .elder-photo')?.querySelector('img');
       const place = event => {
         const size = 308, gap = 18;
         const x = event.clientX + gap + size > innerWidth ? event.clientX - gap - size : event.clientX + gap;
@@ -1675,17 +1675,28 @@
           get.onerror = () => resolve(null);
         };
       });
+      // 교구 카드·교구 창의 사진과 이름도 같은 카드 (1교구·2교구 공통)
+      const hoverTargets = '.roster-names button, .zone-person, .training-photo .portrait, .dept-people button[data-name], .district .portrait, .district-leader, #roster-dialog .pastor-photo, #pastor-name';
+      const hoverInfo = el => {
+        const leader = el.closest('[data-leader]');
+        if (leader) return [leader.querySelector('input').value.trim(), leader.querySelector('.card-tag').textContent];
+        if (el.matches('#pastor-photo, #pastor-name')) return [document.querySelector('#pastor-name').textContent, '담당 사역자 · ' + document.querySelector('#roster-title').textContent.replace(' 구역 명단', '')];
+        const district = el.closest('.district');
+        if (district) return [district.querySelector('.district-leader').textContent, district.querySelector('h3').textContent];
+        return [el.dataset.name || el.firstChild.textContent.trim(), el.dataset.role ?? ''];
+      };
       document.addEventListener('pointerover', async event => {
-        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait, .dept-people button[data-name]');
+        const button = event.target.closest?.(hoverTargets);
         if (!button) return;
-        const name = button.dataset.name || button.firstChild.textContent.trim();
+        const [name, hoverRole] = hoverInfo(button);
+        if (!name) return;
         if (hoverName === name && !card.hidden) return;
         hoverName = name;
         const id = personKey(name);
         const profile = await getProfile(id);
         if (hoverName !== name) return;
-        const src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id);
-        const role = button.dataset.role ?? '';
+        const src = button.querySelector('img')?.src || namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id);
+        const role = hoverRole;
         const area = button.closest('.roster-row')?.querySelector('h3')?.textContent ?? '';
         const rows = [[/구역$/.test(area) ? '구역' : '소속', [area, role].filter(Boolean).join(' · ')], ['직분', profile?.position], ['연락처', profile?.phone], ['주소', profile?.address]];
         card.replaceChildren();
@@ -1709,7 +1720,7 @@
         card.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px';
       });
       document.addEventListener('pointerout', event => {
-        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait, .dept-people button[data-name]');
+        const button = event.target.closest?.(hoverTargets);
         if (button && !button.contains(event.relatedTarget)) { card.hidden = true; hoverName = ''; }
       });
       document.addEventListener('pointerout', event => {
