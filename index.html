@@ -1044,6 +1044,20 @@
         const h = document.createElement('h3');
         h.textContent = heading + ' (' + names.length + '명)';
         body.append(h);
+        // 청년부: 교사 자리 = 청년부 임원 (회장·총무·서기·회계)
+        if (officers && heading === '교사') {
+          h.textContent = '청년부 임원';
+          const ul = document.createElement('ul');
+          ul.className = 'dept-people heads';
+          const li = document.createElement('li');
+          li.className = 'officers-li';
+          const box = officerBox(null, officers);
+          box.querySelector('h3').remove();
+          li.append(box);
+          ul.append(li);
+          body.append(ul);
+          continue;
+        }
         if (!names.length) {
           const p = document.createElement('p');
           p.className = 'dept-empty';
@@ -1096,13 +1110,6 @@
             image.src = src;
             photo.replaceChildren(image);
           });
-          ul.append(li);
-        }
-        if (youthHeads) {
-          // 임원진 박스는 하나만, 김은경 부장 칸 옆에
-          const li = document.createElement('li');
-          li.className = 'officers-li';
-          li.append(officerBox(null, officers));
           ul.append(li);
         }
         body.append(ul);
