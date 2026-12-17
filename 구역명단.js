@@ -156,6 +156,7 @@ function mountDistrictRoster(dialog, totals, openPerson) {
     const heading = element('h3', number + '구역');
     const count = [leader, deputy, members].flat().filter(person => person.name).length;
     head.append(heading, element('span', count + '명 ▾'));
+    head.lastChild.dataset.count = count + '명';
     const leaders = element('div');
     leaders.className = 'zone-leaders';
     for (const [label, person] of [['구역장', leader[0]], ['부구역장', deputy[0]]]) {

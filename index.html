@@ -157,6 +157,8 @@
       max-height: min(780px, calc(100% - 24px));
     }
     .roster-dialog[open] { display: flex; flex-direction: column; }
+    #roster-dialog > * { flex-shrink: 0; }
+    #roster-dialog .roster-list { overflow: visible; }
     .dept-body { overflow: auto; }
     .dept-body h3 { margin: 14px 0 8px; font-size: 1.05rem; color: var(--accent); }
     .dept-body h3:first-child { margin-top: 0; }
@@ -229,6 +231,20 @@
     .student-edit, .student-add { margin-top: 8px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
     .student-add { display: block; width: 100%; margin-top: 12px; }
     .student-form textarea, .student-form input { width: 100%; font: inherit; }
+    .enter-district { display: block; width: 100%; padding: 14px; font: inherit; font-size: 1.15rem; font-weight: 800; color: var(--accent); cursor: pointer; }
+    .view-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 6px; }
+    .view-tabs button { padding: 12px 6px; font: inherit; font-weight: 800; color: var(--accent); cursor: pointer; }
+    .view-tabs button[aria-selected="true"] { color: #1a1206 !important; background: linear-gradient(#ffd772, #f2b632) !important; }
+    #roster-list[data-view=""] { display: none; }
+    #roster-list[data-view="leaders"] .zone-members { display: none !important; }
+    #roster-list[data-view="leaders"] .zone-head span { display: none; }
+    #roster-list[data-view="members"] .zone-leaders { display: none; }
+    .roster-dialog #roster-list[data-view="members"] { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+    #roster-list .zone-head span { font-size: 0; }
+    #roster-list .zone-head span::before { content: attr(data-count); font-size: .8rem; }
+    #roster-list .zone-members li { white-space: nowrap; }
+    #roster-list[data-view="members"] .zone-members { display: block !important; }
+    #roster-list[data-view] .zone-head { cursor: default; pointer-events: none; }
     .zone-members li em { margin-left: 4px; color: var(--muted); font-size: .72rem; font-style: normal; }
     .roster-roles {
       margin: 0;
@@ -670,7 +686,7 @@
           </div>
           <p class="range">1구역~10구역</p>
         </li>
-        <li class="zones-cell"><ol class="zone-grid" data-zones="1" aria-label="1교구 구역"></ol></li>
+        <li class="zones-cell"><button class="enter-district" type="button" data-enter="1">1교구 입장하기</button></li>
         <li class="district" id="district-2">
           <div class="portrait-tools">
             <button class="portrait" type="button" data-photo="district-2" data-district="2"
@@ -687,7 +703,7 @@
           </div>
           <p class="range">11구역~20구역</p>
         </li>
-        <li class="zones-cell"><ol class="zone-grid" data-zones="2" aria-label="2교구 구역"></ol></li>
+        <li class="zones-cell"><button class="enter-district" type="button" data-enter="2">2교구 입장하기</button></li>
       </ul>
     </section>
     <section class="section" aria-labelledby="training-heading">
@@ -737,7 +753,11 @@
         <button type="button" class="leader-info">사진·정보 기록</button>
       </section>
     </div>
-    <ol class="roster-list" id="roster-list" aria-label="구역별 명단" role="list" tabindex="0"></ol>
+    <div class="view-tabs" role="tablist" aria-label="보기 선택">
+      <button type="button" data-view="leaders" role="tab">구역장·부구역장 보기</button>
+      <button type="button" data-view="members" role="tab">구역원 보기</button>
+    </div>
+    <ol class="roster-list" id="roster-list" data-view="" aria-label="구역별 명단" role="list" tabindex="0"></ol>
     <div class="dialog-actions roster-actions" id="roster-actions">
       <button id="roster-add" type="button">추가</button>
       <button id="roster-edit" type="button">수정</button>
@@ -1318,6 +1338,17 @@
       if (deptDialog.open) openDept(currentDept);
     });
 
+
+    // 첫 화면 "N교구 입장하기" → 교구 창, 창 안에서 구역장·부구역장 / 구역원 보기 선택
+    function setRosterView(view) {
+      document.querySelector('#roster-list').dataset.view = view;
+      for (const tab of document.querySelectorAll('.view-tabs button')) tab.setAttribute('aria-selected', String(tab.dataset.view === view));
+    }
+    for (const tab of document.querySelectorAll('.view-tabs button')) tab.addEventListener('click', () => {
+      setRosterView(tab.dataset.view);
+      document.querySelector('#roster-list').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    for (const enter of document.querySelectorAll('[data-enter]')) enter.addEventListener('click', () => document.querySelector('[data-district="' + enter.dataset.enter + '"]').click());
     // 한 사람 = 한 기록: 이름(직분 뗀)으로 사진·정보를 묶어 조직도 모든 자리에 똑같이 보이게 함
     // shortcut: 이름이 같은 다른 사람은 구분 못 함, 동명이인이 생기면 고유 번호로 바꿀 것
     function personKey(name) {
@@ -1500,6 +1531,7 @@
         button.addEventListener('click', () => {
           openDistrictRoster(Number(button.dataset.district));
           showPastor(Number(button.dataset.district));
+          setRosterView('');
         });
       }
       const photoTrigger = button.parentElement.querySelector('.portrait-edit') ?? button;
