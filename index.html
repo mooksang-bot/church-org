@@ -237,6 +237,30 @@
     .class-view .class-teacher { justify-content: center; flex-direction: column; text-align: center; border-color: var(--accent); }
     .class-view .class-teacher .zone-photo { width: 130px; height: 130px; }
     .class-info { display: grid; gap: 2px; min-width: 0; }
+    .class-teacher-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+    .notebook-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; padding: 10px; border: 1px solid #5ee7ff !important; border-radius: 12px; text-align: center; cursor: pointer; }
+    .class-teacher-row > .zone-person { height: 100%; }
+    .nb-icon { font-size: 3rem; }
+    .dept-people .notebook-btn { display: block; width: 100%; margin-top: 4px; padding: 6px; min-height: 0; color: #fff; font-size: .85rem; }
+    .notebook .nb-body { flex: 1; overflow: auto; }
+    .nb-upcoming { display: grid; gap: 2px; margin-bottom: 10px; padding: 10px; border: 1px solid #5ee7ff; border-radius: 10px; color: #fff8e7; font-size: .9rem; }
+    .nb-upcoming b { color: #5ee7ff; }
+    .nb-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .nb-tabs button { padding: 8px 4px; font-weight: 800; color: var(--accent); }
+    .nb-tabs button[aria-selected="true"] { color: #1a1206 !important; background: linear-gradient(#ffd772, #f2b632) !important; }
+    .nb-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+    .nb-form label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+    .nb-form :is(input, select, textarea) { width: 100%; font: inherit; color: var(--ink); background: #0b0d12; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+    .nb-form .nb-wide { grid-column: 1 / -1; }
+    .nb-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .nb-list li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    .nb-list li.done { opacity: .65; }
+    .nb-meta { color: var(--muted); font-size: .85rem; }
+    .nb-meta b { color: var(--accent); }
+    .nb-list p { margin: 4px 0; color: #fff8e7; }
+    .nb-acts { display: flex; gap: 6px; justify-content: flex-end; }
+    .nb-acts button { min-height: 0; padding: 4px 10px; font-size: .8rem; }
+    .nb-note { margin-top: 12px; color: var(--muted); font-size: .8rem; text-align: center; }
     .class-info strong { color: #fff8e7; font-size: 1.1rem; }
     .class-info small { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
     .dept-people .head-del { display: block; width: 100%; margin-top: 4px; padding: 6px; min-height: 0; color: #fff; font-size: .85rem; }
@@ -602,7 +626,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">208</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">210</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -1086,7 +1110,7 @@
       document.querySelector('#dept-pastor').textContent = '담당 ' + dept.pastor;
       const body = document.querySelector('#dept-body');
       body.replaceChildren();
-      for (const [heading, role, names] of [['부장', '부장', dept.heads], ['교사', '교사', dept.teachers]].filter(([h]) => !(key === 'student' && h === '교사'))) {
+      for (const [heading, role, names] of [['부장', '부장', dept.heads], ['교사', '교사', dept.teachers]].filter(([h]) => !(schoolDepts.includes(key) && h === '교사'))) {
         const h = document.createElement('h3');
         h.textContent = heading + ' (' + names.length + '명)';
         body.append(h);
@@ -1145,12 +1169,13 @@
             info.textContent = group + ' 청년부';
             info.onclick = () => showYouthGroup(group === '아론' ? 'aaron' : 'hur');
             head.append(b, info);
-            li.append(head);
+            li.append(head, notebookButton(name.replace(/\s*부장$/, ''), '부장', youthNames ? youthNames[group === '아론' ? 'aaron' : 'hur'] : []));
+            if (!youthNames) youthRoster();
           } else {
             b.addEventListener('click', showInfo);
             li.append(b);
             // 학생부 부장: 삭제 버튼
-            if (key === 'student' && entry.id) {
+            if (schoolDepts.includes(key) && entry.id) {
               const del = document.createElement('button');
               del.type = 'button';
               del.className = 'info head-del';
@@ -1158,10 +1183,11 @@
               del.onclick = async () => {
                 if (!confirm(name + '을(를) 부장 명단에서 지울까요?')) return;
                 del.disabled = true;
-                try { await studentDb.collection('heads').doc(entry.id).delete(); await loadTeachers(); }
+                try { await sdb().collection('heads').doc(entry.id).delete(); await loadTeachers(); }
                 catch { del.disabled = false; alert('지우지 못했습니다. 인터넷 연결을 확인해 주세요.'); }
               };
-              li.append(del);
+              const all = (deptTeachers[key] || []).flatMap(t => [t.name, ...(t.students || [])]);
+              li.append(notebookButton(name.replace(/\s*부장$/, ''), '부장', all), del);
             }
           }
           leaderPhoto(personKey(name)).then(blob => {
@@ -1176,7 +1202,7 @@
         }
         body.append(ul);
       }
-      if (key === 'student') body.append(studentClasses());
+      if (schoolDepts.includes(key)) body.append(studentClasses());
       if (officers) {
         const link = document.createElement('a');
         link.className = 'youth-link';
@@ -1188,26 +1214,29 @@
     }
 
     // 학생부 교사·반·학생 명단: 공유 저장소(이름만), 사진·정보는 각 이름의 개인 정보 창
-    const studentDb = createSharedDb('student');
-    let studentTeachers = null;
+    // 학생부·아동부·영유아부(주일학교) 공통: 부서마다 따로 저장
+    const schoolDepts = ['student', 'children', 'infant'];
+    const deptDbs = {}, deptTeachers = {};
+    const sdb = (k = currentDept) => deptDbs[k] ??= createSharedDb(k === 'student' ? 'student' : 'dept-' + k);
     const loadTeachers = async () => {
+      const k = currentDept;
       try {
-        const [snap, heads] = await Promise.all([studentDb.collection('teachers').get(), studentDb.collection('heads').get()]);
-        studentTeachers = snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-        departments.student.heads = heads.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-      } catch { studentTeachers ??= []; }
-      if (deptDialog.open && currentDept === 'student') openDept('student');
+        const [snap, heads] = await Promise.all([sdb(k).collection('teachers').get(), sdb(k).collection('heads').get()]);
+        deptTeachers[k] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        departments[k].heads = heads.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      } catch { deptTeachers[k] ??= []; }
+      if (deptDialog.open && currentDept === k) openDept(k);
     };
     function studentClasses() {
       const box = document.createElement('section');
       box.className = 'student-classes';
-      if (!studentTeachers) { box.textContent = '반 명단을 불러오는 중입니다…'; loadTeachers(); return box; }
+      if (!deptTeachers[currentDept]) { box.textContent = '반 명단을 불러오는 중입니다…'; loadTeachers(); return box; }
       const h = document.createElement('h3');
-      h.textContent = '교사 (' + studentTeachers.length + '명)';
+      h.textContent = '교사 (' + deptTeachers[currentDept].length + '명)';
       // 교사: 부장처럼 사진 박스만, 누르면 그 반 창(교사 사진 + 학생 이름·기본 정보)
       const grid = document.createElement('ul');
       grid.className = 'dept-people';
-      for (const t of studentTeachers) {
+      for (const t of deptTeachers[currentDept]) {
         const li = document.createElement('li');
         const b = document.createElement('button');
         b.type = 'button';
@@ -1224,10 +1253,10 @@
         small.textContent = (t.cls || '반 이름 없음') + ' · ' + (t.students?.length || 0) + '명';
         b.append(photo, strong, small);
         b.onclick = () => showClass(t);
-        li.append(b);
+        li.append(b, notebookButton(t.name, '교사', t.students || []));
         grid.append(li);
       }
-      if (!studentTeachers.length) grid.append(Object.assign(document.createElement('li'), { className: 'dept-empty', textContent: '아직 등록된 교사가 없습니다.' }));
+      if (!deptTeachers[currentDept].length) grid.append(Object.assign(document.createElement('li'), { className: 'dept-empty', textContent: '아직 등록된 교사가 없습니다.' }));
       // + 교사 & 학생 추가 → 부장 / 교사 / 학생 입력 창 고르기
       const add = document.createElement('button');
       add.type = 'button';
@@ -1356,7 +1385,7 @@
     });
     // 교사 박스 클릭 → 한 화면: 맨 위 담당 교사 사진, 아래로 학생 이름과 기본 정보
     function showClass(t) {
-      const label = '학생부 ' + (t.cls || '');
+      const label = departments[currentDept].title + ' ' + (t.cls || '');
       const pop = document.createElement('dialog');
       pop.className = 'profile-dialog youth-group-pop';
       const head = document.createElement('header');
@@ -1368,7 +1397,7 @@
       close.textContent = '닫기';
       close.onclick = () => pop.close();
       let editing = false;
-      pop.addEventListener('close', () => { pop.remove(); if (deptDialog.open && !editing) openDept('student'); });
+      pop.addEventListener('close', () => { pop.remove(); if (deptDialog.open && !editing) openDept(currentDept); });
       head.append(title, close);
       const body = document.createElement('ol');
       body.className = 'zone-grid class-view';
@@ -1402,7 +1431,15 @@
         li.append(b);
         return li;
       };
-      body.append(person(t.name, '교사'));
+      const teacherRow = person(t.name, '교사');
+      teacherRow.className = 'class-teacher-row';
+      const nbBox = document.createElement('button');
+      nbBox.type = 'button';
+      nbBox.className = 'notebook-box';
+      nbBox.innerHTML = '<span class="nb-icon">📒</span><span class="class-info"><strong>교사 수첩</strong><small>상담·일정·기도·연락 기록</small></span>';
+      nbBox.onclick = () => openNotebook(t.name, '교사', t.students || []);
+      teacherRow.append(nbBox);
+      body.append(teacherRow);
       for (const n of t.students || []) body.append(person(n, '학생'));
       if (!(t.students || []).length) body.append(Object.assign(document.createElement('li'), { className: 'dept-empty', textContent: '아직 학생이 없습니다.' }));
       const edit = document.createElement('button');
@@ -1415,6 +1452,75 @@
       pop.showModal();
       close.focus();
     }
+    // ===== 교사·부장 수첩: 상담·일정·기도·연락·출석 메모 — 이 기기에만 저장 (아이들 상담 내용이라 공개 저장소에 올리지 않음) =====
+    const notebookKinds = {
+      counsel: { label: '상담 기록', who: true, text: '상담 내용', extra: ['다음에 할 일', 'text'] },
+      schedule: { label: '일정', who: false, text: '일정 내용', extra: ['시간', 'time'] },
+      prayer: { label: '기도 제목', who: true, text: '기도 제목', done: '응답됨' },
+      contact: { label: '연락·심방', who: true, text: '내용', extra: ['방법', ['전화', '문자', '방문', '만남', '카톡']] },
+      memo: { label: '메모', who: false, text: '메모' }
+    };
+    const notebookKey = owner => 'church-org:notebook:' + personKey(owner);
+    const readNotebook = owner => { try { return JSON.parse(localStorage.getItem(notebookKey(owner))) || []; } catch { return []; } };
+    const writeNotebook = (owner, list) => { try { localStorage.setItem(notebookKey(owner), JSON.stringify(list)); return true; } catch { return false; } };
+    function notebookButton(owner, role, people) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'info notebook-btn';
+      b.textContent = '📒 ' + role + ' 수첩';
+      b.onclick = event => { event.stopPropagation(); openNotebook(owner, role, people); };
+      return b;
+    }
+    function openNotebook(owner, role, people = []) {
+      let kind = 'counsel';
+      const pop = document.createElement('dialog');
+      pop.className = 'profile-dialog youth-group-pop notebook';
+      pop.addEventListener('close', () => pop.remove());
+      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      function render() {
+        const list = readNotebook(owner);
+        const k = notebookKinds[kind];
+        const upcoming = list.filter(e => e.kind === 'schedule' && e.date >= today).sort((a, b) => (a.date + (a.extra || '')).localeCompare(b.date + (b.extra || ''))).slice(0, 3);
+        const mine = list.filter(e => e.kind === kind).sort((a, b) => kind === 'schedule' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+        const extraInput = !k.extra ? '' : Array.isArray(k.extra[1])
+          ? '<label>' + k.extra[0] + ' <select name="extra">' + k.extra[1].map(o => '<option>' + o + '</option>').join('') + '</select></label>'
+          : '<label>' + k.extra[0] + ' <input name="extra" type="' + k.extra[1] + '"></label>';
+        pop.innerHTML = '<header class="dialog-header"><h2></h2><button type="button" data-close>닫기</button></header>'
+          + '<div class="nb-body">'
+          + (upcoming.length ? '<div class="nb-upcoming"><b>다가오는 일정</b>' + upcoming.map(e => '<span>' + esc(e.date.slice(5)) + (e.extra ? ' ' + esc(e.extra) : '') + ' · ' + esc(e.text) + '</span>').join('') + '</div>' : '')
+          + '<div class="nb-tabs">' + Object.entries(notebookKinds).map(([key, v]) => '<button type="button" data-kind="' + key + '" aria-selected="' + (key === kind) + '">' + v.label + ' <small>' + list.filter(e => e.kind === key).length + '</small></button>').join('') + '</div>'
+          + '<form class="nb-form"><label>날짜 <input name="date" type="date" required value="' + today + '"></label>'
+          + (k.who ? '<label>대상 <input name="who" list="nb-people" placeholder="이름"></label>' : '')
+          + extraInput
+          + '<label class="nb-wide">' + k.text + ' <textarea name="text" rows="3" required></textarea></label>'
+          + '<button type="submit">저장</button></form>'
+          + '<datalist id="nb-people">' + people.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>'
+          + '<ol class="nb-list">' + (mine.map(e => '<li data-id="' + e.id + '" class="' + (e.done ? 'done' : '') + '"><div class="nb-meta">' + esc(e.date) + (e.extra ? ' · ' + esc(e.extra) : '') + (e.who ? ' · <b>' + esc(e.who) + '</b>' : '') + '</div><p>' + esc(e.text).replace(/\n/g, '<br>') + '</p><div class="nb-acts">' + (k.done ? '<button type="button" data-done>' + (e.done ? '✓ ' + k.done : k.done + ' 표시') + '</button>' : '') + '<button type="button" data-del>삭제</button></div></li>').join('') || '<li class="dept-empty">아직 기록이 없습니다.</li>') + '</ol>'
+          + '<p class="nb-note">🔒 이 수첩은 이 기기에만 저장됩니다. 다른 사람은 볼 수 없습니다.</p></div>';
+        pop.querySelector('h2').textContent = '📒 ' + owner + ' · ' + role + ' 수첩';
+        pop.querySelector('[data-close]').onclick = () => pop.close();
+        for (const t of pop.querySelectorAll('[data-kind]')) t.onclick = () => { kind = t.dataset.kind; render(); };
+        const form = pop.querySelector('.nb-form');
+        form.onsubmit = event => {
+          event.preventDefault();
+          const f = form.elements;
+          const entry = { id: crypto.randomUUID(), kind, date: f.date.value, who: f.who?.value.trim() || '', extra: f.extra?.value || '', text: f.text.value.trim(), done: false };
+          if (!entry.text) return;
+          if (!writeNotebook(owner, [...readNotebook(owner), entry])) { alert('이 기기에 저장 공간이 없어 저장하지 못했습니다.'); return; }
+          render();
+        };
+        for (const li of pop.querySelectorAll('.nb-list li[data-id]')) {
+          const id = li.dataset.id;
+          li.querySelector('[data-del]').onclick = () => { if (confirm('이 기록을 지울까요?')) { writeNotebook(owner, readNotebook(owner).filter(e => e.id !== id)); render(); } };
+          const done = li.querySelector('[data-done]');
+          if (done) done.onclick = () => { writeNotebook(owner, readNotebook(owner).map(e => e.id === id ? { ...e, done: !e.done } : e)); render(); };
+        }
+      }
+      render();
+      document.body.append(pop);
+      pop.showModal();
+    }
     // 학생부 입력 창 공통 틀
     function simpleForm(titleText, inner, onSave) {
       const form = document.createElement('form');
@@ -1422,7 +1528,7 @@
       form.innerHTML = '<h3></h3>' + inner + '<p class="photo-status" role="status"></p><div class="dialog-actions roster-actions"><button type="button" data-act="cancel">취소</button><button type="submit">저장</button></div>';
       form.querySelector('h3').textContent = titleText;
       const status = form.querySelector('[role=status]');
-      form.querySelector('[data-act=cancel]').onclick = () => openDept('student');
+      form.querySelector('[data-act=cancel]').onclick = () => openDept(currentDept);
       form.addEventListener('submit', async event => {
         event.preventDefault();
         status.textContent = '저장하는 중…';
@@ -1433,11 +1539,11 @@
       return form;
     }
     function headForm() {
-      const heads = departments.student.heads;
+      const heads = departments[currentDept].heads;
       const form = simpleForm('부장 입력', '<label>부장 이름 <input name="name" required maxlength="20" placeholder="예: 홍길동 집사"></label><label>메모 <input name="note" maxlength="30" placeholder="예: 중등부 담당"></label><ul class="head-list"></ul>', async f => {
         const name = f.elements.name.value.trim();
         const fullName = /부장$/.test(name) ? name : name + ' 부장';
-        await studentDb.collection('heads').doc(crypto.randomUUID()).set({ name: fullName, note: f.elements.note.value.trim(), order: Date.now() });
+        await sdb().collection('heads').doc(crypto.randomUUID()).set({ name: fullName, note: f.elements.note.value.trim(), order: Date.now() });
       });
       const list = form.querySelector('.head-list');
       for (const head of heads) {
@@ -1446,7 +1552,7 @@
         const del = document.createElement('button');
         del.type = 'button';
         del.textContent = '삭제';
-        del.onclick = async () => { if (confirm(head.name + '을(를) 지울까요?')) { await studentDb.collection('heads').doc(head.id).delete(); await loadTeachers(); } };
+        del.onclick = async () => { if (confirm(head.name + '을(를) 지울까요?')) { await sdb().collection('heads').doc(head.id).delete(); await loadTeachers(); } };
         li.append(del);
         list.append(li);
       }
@@ -1454,34 +1560,34 @@
     }
     // 교사·학생 수정: 반을 고르면 그 반의 교사·반 이름·학생 명단 수정 창
     function editPicker() {
-      if (!studentTeachers.length) {
+      if (!deptTeachers[currentDept].length) {
         const p = simpleForm('교사·학생 수정', '<p>아직 만든 반이 없습니다. 먼저 "교사 입력"을 해 주세요.</p>', () => false);
         p.querySelector('[type=submit]').hidden = true;
         return p;
       }
       const form = simpleForm('교사·학생 수정', '<label>고칠 반 <select name="cls"></select></label>', f => {
-        f.replaceWith(teacherForm(studentTeachers.find(x => x.id === f.elements.cls.value)));
+        f.replaceWith(teacherForm(deptTeachers[currentDept].find(x => x.id === f.elements.cls.value)));
         return false;
       });
-      for (const t of studentTeachers) form.elements.cls.append(new Option((t.cls || '반 이름 없음') + ' · ' + t.name + ' 교사', t.id));
+      for (const t of deptTeachers[currentDept]) form.elements.cls.append(new Option((t.cls || '반 이름 없음') + ' · ' + t.name + ' 교사', t.id));
       const submit = form.querySelector('[type=submit]');
       submit.textContent = '수정하기';
       return form;
     }
     function studentForm() {
-      if (!studentTeachers.length) {
+      if (!deptTeachers[currentDept].length) {
         const p = simpleForm('학생 입력', '<p>먼저 "교사 입력"에서 교사와 반을 만들어 주세요.</p>', () => false);
         p.querySelector('[type=submit]').hidden = true;
         return p;
       }
-      const options = studentTeachers.map(t => '<option value="' + t.id + '"></option>').join('');
+      const options = deptTeachers[currentDept].map(t => '<option value="' + t.id + '"></option>').join('');
       const form = simpleForm('학생 입력', '<label>반 <select name="cls" required>' + options + '</select></label><label>학생 이름 (한 줄에 한 명) <textarea name="students" rows="6" required spellcheck="false"></textarea></label>', async f => {
-        const t = studentTeachers.find(x => x.id === f.elements.cls.value);
+        const t = deptTeachers[currentDept].find(x => x.id === f.elements.cls.value);
         const added = f.elements.students.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
         const { id, ...rest } = t;
-        await studentDb.collection('teachers').doc(id).set({ ...rest, students: [...(t.students || []), ...added] });
+        await sdb().collection('teachers').doc(id).set({ ...rest, students: [...(t.students || []), ...added] });
       });
-      [...form.elements.cls.options].forEach((o, i) => { o.textContent = (studentTeachers[i].cls || '반 이름 없음') + ' · ' + studentTeachers[i].name + ' 교사'; });
+      [...form.elements.cls.options].forEach((o, i) => { o.textContent = (deptTeachers[currentDept][i].cls || '반 이름 없음') + ' · ' + deptTeachers[currentDept][i].name + ' 교사'; });
       return form;
     }
     function teacherForm(t) {
@@ -1500,12 +1606,12 @@
         del.textContent = '삭제';
         del.onclick = async () => {
           if (!confirm(t.name + ' 교사와 반 명단을 지울까요?')) return;
-          try { await studentDb.collection('teachers').doc(t.id).delete(); await loadTeachers(); }
+          try { await sdb().collection('teachers').doc(t.id).delete(); await loadTeachers(); }
           catch { status.textContent = '지우지 못했습니다. 인터넷 연결을 확인해 주세요.'; }
         };
         form.querySelector('.dialog-actions').prepend(del);
       }
-      form.querySelector('[data-act=cancel]').onclick = () => openDept('student');
+      form.querySelector('[data-act=cancel]').onclick = () => openDept(currentDept);
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const data = {
@@ -1516,7 +1622,7 @@
         };
         status.textContent = '저장하는 중…';
         try {
-          await studentDb.collection('teachers').doc(t?.id || crypto.randomUUID()).set(data);
+          await sdb().collection('teachers').doc(t?.id || crypto.randomUUID()).set(data);
           await loadTeachers();
         } catch { status.textContent = '저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'; }
       });
