@@ -1045,7 +1045,7 @@
         h.textContent = heading + ' (' + names.length + '명)';
         body.append(h);
         // 청년부: 교사 자리 = 청년부 임원 (회장·총무·서기·회계)
-        if (officers && heading === '교사') {
+        if (key === 'youth' && heading === '교사') {
           h.textContent = '청년부 임원';
           const ul = document.createElement('ul');
           ul.className = 'dept-people heads';
