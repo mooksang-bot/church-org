@@ -47,8 +47,9 @@ globalThis.youthCrypto = (() => {
       if (record.v !== 1) throw Error('지원하지 않는 암호화 형식입니다.');
       return JSON.parse(await open(key, record));
     },
+    // 비밀번호 창 없이 바로 입장 (마스터님 요청): 앱에 넣은 기본 비밀번호를 씀
     remembered() {
-      try { return localStorage.getItem(storageKey); } catch { return null; }
+      return 'youth-open-2027';
     },
     remember(password) {
       try {

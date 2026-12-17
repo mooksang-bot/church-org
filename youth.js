@@ -49,6 +49,7 @@ async function readCheck() {
   return snap.data();
 }
 async function start() {
+  $('#gate').hidden = true;
   try {
     check = await readCheck();
     $('#prompt').textContent = check ? '청년부 비밀번호 입력' : '청년부 비밀번호 만들기';
@@ -62,7 +63,9 @@ async function start() {
       $('#remember').checked = true;
       await login(saved);
     }
+    if (!key) $('#gate').hidden = false;
   } catch {
+    $('#gate').hidden = false;
     $('#problem').textContent = '공유 저장소 연결을 확인해 주세요.';
     $('#retry').hidden = false;
   }
@@ -97,6 +100,7 @@ async function login(password) {
     render();
     centerTab();
   } catch {
+    $('#gate').hidden = false;
     $('#problem').textContent = '기록을 불러오지 못했습니다. 연결과 저장 자료를 확인해 주세요.';
     $('#retry').hidden = false;
   } finally { $('#enter').disabled = false; }
