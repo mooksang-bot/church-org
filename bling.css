@@ -146,7 +146,7 @@ body :is(.portrait,.pastor-photo,button.person-photo,.face) {
 body :is(.portrait,.pastor-photo,button.person-photo):hover {
   box-shadow: 0 0 0 3px #ffdb8059,0 0 20px #ffce718f;
 }
-body :is(button,a):not(.portrait,.pastor-photo,.person-photo,.cards button,.dept-people button:not(:where(.info)),.elders button,nav button,[data-state],.training-card a) {
+body :is(button,a):not(.portrait,.pastor-photo,.person-photo,.cards button,.dept-people button:not(:where(.info)),.elders button,nav button,[data-state],.training-card a:not(.training-manager-link)) {
   border: 1px solid transparent;
   border-radius: 999px;
   background: linear-gradient(#352330,#201625) padding-box,var(--rim) border-box;

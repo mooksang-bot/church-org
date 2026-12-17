@@ -86,8 +86,11 @@
 
   function renderCard(number) {
     const name = roster(number).manager;
-    const managerButton = cards.querySelector('[data-training-class="' + number + '"] > button');
+    const managerButton = cards.querySelector('[data-training-class="' + number + '"] > a');
     managerButton.textContent = name ? '담당 ' + name : '담당자 이름 추가';
+    const photo = cards.querySelector('[data-training-class="' + number + '"] .portrait');
+    photo.dataset.name = name;
+    photo.dataset.role = number + '반 담당';
   }
 
   function monthSundays(year, monthIndex) {
@@ -220,20 +223,24 @@
     classLink.className = 'training-name';
     const tools = element('div');
     tools.className = 'portrait-tools training-photo';
-    const photo = element('a', '사진');
+    // 사진: 마우스 올리면 사진+정보 카드, 누르면 개인 정보 창 / 이름: 출석부로 이동
+    const photo = element('button', '사진');
+    photo.type = 'button';
     photo.className = 'portrait';
     photo.dataset.photo = 'training-' + number;
-    photo.href = 'training.html?class=' + number + '&sheet=1';
-    photo.setAttribute('aria-label', number + '반 담당 사역자 · 출석부 열기');
+    photo.setAttribute('aria-label', number + '반 담당 사역자 사진·정보');
+    photo.addEventListener('click', () => {
+      const name = roster(number).manager;
+      if (name) window.openTrainingPerson?.(name, number + '반 담당', photo.querySelector('img')?.src);
+    });
     const photoEdit = element('button', '편집');
     photoEdit.type = 'button';
     photoEdit.className = 'portrait-edit';
     photoEdit.setAttribute('aria-label', number + '반 담당 사역자 사진 편집');
     tools.append(photo, photoEdit);
-    const managerButton = element('button');
-    managerButton.type = 'button';
-    managerButton.setAttribute('aria-haspopup', 'dialog');
-    managerButton.addEventListener('click', () => openClass(number));
+    const managerButton = element('a');
+    managerButton.className = 'training-manager-link';
+    managerButton.href = 'training.html?class=' + number + '&sheet=1';
     card.append(tools, classLink, managerButton);
     cards.append(card);
     renderCard(number);

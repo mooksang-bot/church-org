@@ -426,8 +426,9 @@
       font-weight: 800;
       text-underline-offset: 0.25em;
     }
-    .training-card button {
+    .training-card :is(button, .training-manager-link) {
       color: var(--accent);
+      text-decoration: none;
       font-size: 0.9rem;
       cursor: pointer;
     }
@@ -842,6 +843,7 @@
     const openPersonRaw = mountPersonProfiles(document.querySelector('#person-dialog'));
     // 앱에 넣어 둔 사진이 있는 사람은 어느 창에서 열어도 같은 사진
     // 같은 이름 = 같은 사람: 사진·기본 정보를 이름 기준 하나로 저장 (예전 위치별 기록은 legacyId로 읽어 옴)
+    window.openTrainingPerson = (name, role, photoUrl) => openPerson({ name, photoUrl }, null, role);
     const openPerson = (person, group, role) => {
       const id = person.name ? personKey(person.name) : person.id;
       return openPersonRaw({ ...person, id, legacyId: person.id, photoUrl: person.photoUrl || namePhotos[id], fallbackPhoto: person.name ? autoPhoto(id, person.name) : '' }, group, role);
@@ -1364,7 +1366,7 @@
         const name = nameOf(button);
         const id = personKey(name);
         const profile = await profileOf(id);
-        const src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id);
+        const src = button.querySelector('img')?.src || namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id);
         const role = button.dataset.role ?? '';
         const area = button.closest('.roster-row')?.querySelector('h3')?.textContent ?? '';
         const box = document.createElement('div');
@@ -1405,7 +1407,7 @@
       peek.hidden = true;
       peek.append(new Image());
       // 개인 정보 창(대화 상자) 안에서는 확대하지 않음
-      const photoAt = target => target.closest?.('dialog') ? null : target.closest?.('.portrait, .pastor-photo, .elder-photo')?.querySelector('img');
+      const photoAt = target => target.closest?.('dialog, .training-photo') ? null : target.closest?.('.portrait, .pastor-photo, .elder-photo')?.querySelector('img');
       const place = event => {
         const size = 308, gap = 18;
         const x = event.clientX + gap + size > innerWidth ? event.clientX - gap - size : event.clientX + gap;
@@ -1439,7 +1441,7 @@
         };
       });
       document.addEventListener('pointerover', async event => {
-        const button = event.target.closest?.('.roster-names button, .zone-person');
+        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait');
         if (!button) return;
         const name = button.dataset.name || button.firstChild.textContent.trim();
         if (hoverName === name && !card.hidden) return;
@@ -1450,7 +1452,7 @@
         const src = namePhotos[id] || (profile?.photo ? URL.createObjectURL(profile.photo) : '') || autoPhoto(id);
         const role = button.dataset.role ?? '';
         const area = button.closest('.roster-row')?.querySelector('h3')?.textContent ?? '';
-        const rows = [['구역', [area, role].filter(Boolean).join(' · ')], ['직분', profile?.position], ['연락처', profile?.phone], ['주소', profile?.address]];
+        const rows = [[area ? '구역' : '소속', [area, role].filter(Boolean).join(' · ')], ['직분', profile?.position], ['연락처', profile?.phone], ['주소', profile?.address]];
         card.replaceChildren();
         const photo = document.createElement('div');
         photo.className = 'name-card-photo';
@@ -1472,7 +1474,7 @@
         card.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px';
       });
       document.addEventListener('pointerout', event => {
-        const button = event.target.closest?.('.roster-names button, .zone-person');
+        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait');
         if (button && !button.contains(event.relatedTarget)) { card.hidden = true; hoverName = ''; }
       });
       document.addEventListener('pointerout', event => {
