@@ -260,6 +260,20 @@
     .nb-list p { margin: 4px 0; color: #fff8e7; }
     .nb-acts { display: flex; gap: 6px; justify-content: flex-end; }
     .nb-acts button { min-height: 0; padding: 4px 10px; font-size: .8rem; }
+    .events-card { display: grid; justify-items: center; align-content: center; gap: 4px; width: 100%; height: 100%; min-height: 150px; padding: 12px 6px; border: 1px solid #5ee7ff !important; border-radius: 9px; cursor: pointer; color: var(--ink); }
+    .events-card strong { color: #5ee7ff; font-size: 1.1rem; }
+    .events-card small { color: #fff8e7; font-size: .85rem; }
+    .ev-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
+    .ev-month { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    .ev-month h3 { margin: 0 0 6px; color: var(--accent); font-size: 1rem; }
+    .ev-years { display: flex; justify-content: center; align-items: center; gap: 14px; margin-bottom: 10px; }
+    .ev-years b { color: var(--accent); font-size: 1.2rem; }
+    .ev-years button { min-height: 0; padding: 4px 12px; }
+    .notebook textarea { min-height: 0 !important; }
+    .ev-row { display: grid; grid-template-columns: 7em 1fr auto; gap: 6px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
+    .ev-date { color: #5ee7ff; font-weight: 800; font-size: .9rem; }
+    .ev-title { color: #fff8e7; overflow-wrap: anywhere; }
+    .ev-title small { display: block; color: var(--muted); }
     .nb-note { margin-top: 12px; color: var(--muted); font-size: .8rem; text-align: center; }
     .class-info strong { color: #fff8e7; font-size: 1.1rem; }
     .class-info small { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
@@ -626,7 +640,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">210</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">212</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -1203,6 +1217,7 @@
         body.append(ul);
       }
       if (schoolDepts.includes(key)) body.append(studentClasses());
+      addEventsCard(key, body);
       if (officers) {
         const link = document.createElement('a');
         link.className = 'youth-link';
@@ -1451,6 +1466,83 @@
       document.body.append(pop);
       pop.showModal();
       close.focus();
+    }
+    // ===== 연중 행사표: 부장 옆 박스, 부서마다 공유 저장 (모두 같은 행사표를 봄) =====
+    const eventDb = k => sdb(k);
+    function addEventsCard(key, body) {
+      if (!['youth', ...schoolDepts].includes(key)) return;
+      const h = body.querySelector('h3');
+      let ul = h?.nextElementSibling;
+      if (!ul?.matches('ul.dept-people')) {
+        const empty = ul?.classList.contains('dept-empty') ? ul : null;
+        ul = document.createElement('ul');
+        ul.className = 'dept-people';
+        empty ? empty.replaceWith(ul) : h.after(ul);
+      }
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'events-card';
+      b.innerHTML = '<span class="nb-icon">📅</span><strong>연중 행사표</strong><small>불러오는 중…</small>';
+      b.onclick = () => openEvents(key);
+      li.append(b);
+      ul.append(li);
+      const today = new Date().toISOString().slice(0, 10);
+      eventDb(key).collection('events').get().then(snap => {
+        const list = snap.docs.map(d => d.data()).filter(e => (e.end || e.date) >= today).sort((a, c) => a.date.localeCompare(c.date));
+        b.querySelector('small').textContent = list.length ? '다음: ' + list[0].date.slice(5).replace('-', '/') + ' ' + list[0].title : '행사 추가하기';
+      }).catch(() => { b.querySelector('small').textContent = '눌러서 보기'; });
+    }
+    async function openEvents(key) {
+      const dept = departments[key];
+      const db = eventDb(key);
+      const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const pop = document.createElement('dialog');
+      pop.className = 'profile-dialog youth-group-pop notebook';
+      pop.addEventListener('close', () => { pop.remove(); if (deptDialog.open) openDept(key); });
+      document.body.append(pop);
+      pop.showModal();
+      let events = [], editing = null;
+      let year = new Date().getFullYear();
+      async function load() {
+        try { events = (await db.collection('events').get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch {}
+        render();
+      }
+      function render() {
+        const e = editing || {};
+        const months = Array.from({ length: 12 }, (_, i) => i + 1).map(m => {
+          const list = events.filter(x => x.date.startsWith(year + '-') && Number(x.date.slice(5, 7)) === m).sort((a, c) => a.date.localeCompare(c.date));
+          return '<section class="ev-month"><h3>' + m + '월</h3>' + (list.map(x => '<div class="ev-row" data-id="' + x.id + '"><span class="ev-date">' + esc(x.date.slice(5).replace('-', '/')) + (x.end && x.end !== x.date ? '~' + esc(x.end.slice(5).replace('-', '/')) : '') + '</span><span class="ev-title"><b>' + esc(x.title) + '</b>' + (x.place ? ' · ' + esc(x.place) : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span><span class="nb-acts"><button type="button" data-edit>수정</button><button type="button" data-del>삭제</button></span></div>').join('') || '<p class="dept-empty">—</p>') + '</section>';
+        }).join('');
+        pop.innerHTML = '<header class="dialog-header"><h2></h2><button type="button" data-close>닫기</button></header><div class="nb-body"><div class="ev-years"><button type="button" data-y="-1">◀ ' + (year - 1) + '</button><b>' + year + '년</b><button type="button" data-y="1">' + (year + 1) + ' ▶</button></div>'
+          + '<form class="nb-form"><label>시작일 <input name="date" type="date" required value="' + esc(e.date || '') + '"></label><label>종료일 <input name="end" type="date" value="' + esc(e.end || '') + '"></label><label>행사명 <input name="title" required maxlength="40" value="' + esc(e.title || '') + '" placeholder="예: 여름 수련회"></label><label>장소 <input name="place" maxlength="40" value="' + esc(e.place || '') + '"></label><label class="nb-wide">내용 <textarea name="note" rows="2">' + esc(e.note || '') + '</textarea></label><button type="submit">' + (editing ? '수정 저장' : '저장') + '</button>' + (editing ? '<button type="button" data-cancel>취소</button>' : '') + '<p class="photo-status" role="status"></p></form>'
+          + '<div class="ev-year">' + months + '</div></div>';
+        pop.querySelector('h2').textContent = '📅 ' + dept.title + ' ' + year + ' 연중 행사표';
+        pop.querySelector('[data-close]').onclick = () => pop.close();
+        for (const y of pop.querySelectorAll('[data-y]')) y.onclick = () => { year += Number(y.dataset.y); render(); };
+        const form = pop.querySelector('form');
+        const status = form.querySelector('[role=status]');
+        form.querySelector('[data-cancel]')?.addEventListener('click', () => { editing = null; render(); });
+        form.onsubmit = async event => {
+          event.preventDefault();
+          const f = form.elements;
+          const data = { date: f.date.value, end: f.end.value, title: f.title.value.trim(), place: f.place.value.trim(), note: f.note.value.trim() };
+          if (data.end && data.end < data.date) { status.textContent = '종료일은 시작일 이후로 골라 주세요.'; return; }
+          status.textContent = '저장하는 중…';
+          try { await db.collection('events').doc(editing?.id || crypto.randomUUID()).set(data); editing = null; await load(); }
+          catch { status.textContent = '저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'; }
+        };
+        for (const row of pop.querySelectorAll('.ev-row')) {
+          const ev = events.find(x => x.id === row.dataset.id);
+          row.querySelector('[data-edit]').onclick = () => { editing = ev; render(); pop.querySelector('.nb-body').scrollTop = 0; };
+          row.querySelector('[data-del]').onclick = async () => {
+            if (!confirm(ev.title + ' 행사를 지울까요?')) return;
+            try { await db.collection('events').doc(ev.id).delete(); await load(); } catch { alert('지우지 못했습니다.'); }
+          };
+        }
+      }
+      render();
+      load();
     }
     // ===== 교사·부장 수첩: 상담·일정·기도·연락·출석 메모 — 이 기기에만 저장 (아이들 상담 내용이라 공개 저장소에 올리지 않음) =====
     const notebookKinds = {
