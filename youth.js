@@ -192,9 +192,13 @@ function members() {
     <div id="list" class="cards">${cards()}</div>`;
 }
 function cards() {
-  return people.filter(m=>(group==='전체'||m.group===group)&&m.name.includes(search.trim())).map(m=>
-    edit('members',m.id,`${face(m)}<span><strong>${esc(m.name)}</strong><br><b>${esc([m.group,m.role,m.team,m.teamLeader?'조장':''].filter(Boolean).join(' · '))}</b></span>`)
-  ).join('') || empty;
+  const card = m=>edit('members',m.id,`${face(m)}<span><strong>${esc(m.name)}</strong><br><b>${esc([m.group,m.role,m.team,m.teamLeader?'조장':''].filter(Boolean).join(' · '))}</b></span>`);
+  const found = people.filter(m=>(group==='전체'||m.group===group)&&m.name.includes(search.trim()));
+  if (!found.length) return empty;
+  if (group!=='전체') return found.map(card).join('');
+  // 전체: 왼쪽 아론, 오른쪽 훌
+  return groups.map(g=>{const list=found.filter(m=>m.group===g);
+    return `<div class="group-col"><h3>${g} 청년부 · ${list.length}명</h3>${list.map(card).join('')||empty}</div>`}).join('');
 }
 function table(headers,lines) {
   return `<table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${lines.map(line=>

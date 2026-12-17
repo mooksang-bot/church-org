@@ -36,6 +36,10 @@ dialog::backdrop { background:#09060bef }
 body:has(dialog[open]) { overflow:hidden }
 dialog[open] { position:fixed; max-height:100dvh; margin:0 auto; overflow:auto; overscroll-behavior:contain }
 #summary,.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:8px }
+.cards:has(.group-col) { grid-template-columns:1fr 1fr; align-items:start }
+.group-col { display:grid; gap:8px; min-width:0 }
+.group-col h3 { margin:4px 0; color:var(--gold,#f2b632); font-size:1.05rem; text-align:center }
+.group-col button { padding:8px; gap:8px }
 #summary { grid-template-columns:repeat(2,1fr); background:linear-gradient(115deg,#3d1017,var(--card)); border-top:2px solid var(--accent) }
 #summary div:last-child { grid-column:1/-1 }
 #summary strong { display:block; font-size:21px }
