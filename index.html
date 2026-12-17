@@ -1642,7 +1642,7 @@
       peek.hidden = true;
       peek.append(new Image());
       // 개인 정보 창(대화 상자) 안에서는 확대하지 않음
-      const photoAt = target => target.closest?.('dialog, .training-photo, .district') ? null : target.closest?.('.portrait, .pastor-photo, .elder-photo')?.querySelector('img');
+      const photoAt = target => target.closest?.('dialog, .training-photo, .district, .profile, .elders') ? null : target.closest?.('.portrait, .pastor-photo, .elder-photo')?.querySelector('img');
       const place = event => {
         const size = 308, gap = 18;
         const x = event.clientX + gap + size > innerWidth ? event.clientX - gap - size : event.clientX + gap;
@@ -1676,11 +1676,16 @@
         };
       });
       // 교구 카드·교구 창의 사진과 이름도 같은 카드 (1교구·2교구 공통)
-      const hoverTargets = '.roster-names button, .zone-person, .training-photo .portrait, .dept-people button[data-name], .district .portrait, .district-leader, #roster-dialog .pastor-photo, #pastor-name';
+      const hoverTargets = '.roster-names button, .zone-person, .training-photo .portrait, .dept-people button[data-name], .district .portrait, .district-leader, #roster-dialog .pastor-photo, #pastor-name, .profile .portrait, .profile .name, .elders button, .officers button, .dept-people button';
       const hoverInfo = el => {
         const leader = el.closest('[data-leader]');
         if (leader) return [leader.querySelector('input').value.trim(), leader.querySelector('.card-tag').textContent];
         if (el.matches('#pastor-photo, #pastor-name')) return [document.querySelector('#pastor-name').textContent, '담당 사역자 · ' + document.querySelector('#roster-title').textContent.replace(' 구역 명단', '')];
+        const profile = el.closest('.profile');
+        if (profile && !el.closest('.training-photo')) return [profile.querySelector('.name').textContent, profile.querySelector('.role')?.textContent ?? ''];
+        if (el.closest('.elders')) return [el.textContent.trim(), '시무장로'];
+        if (el.closest('.officers')) { const n = el.querySelector('strong').textContent; return [n === '미등록' ? '' : n, '청년부 ' + el.children[1].textContent]; }
+        if (el.closest('.dept-people') && !el.dataset.name) return [el.querySelector('strong')?.textContent ?? '', [document.querySelector('#dept-title').textContent, el.querySelector('small')?.textContent].filter(Boolean).join(' · ')];
         const district = el.closest('.district');
         if (district) return [district.querySelector('.district-leader').textContent, district.querySelector('h3').textContent];
         return [el.dataset.name || el.firstChild.textContent.trim(), el.dataset.role ?? ''];
