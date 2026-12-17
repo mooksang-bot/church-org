@@ -1120,6 +1120,7 @@
         body.append(ul);
       }
       if (key === 'student') body.append(studentClasses());
+      if (key === 'youth') body.append(youthRoster());
       if (officers) {
         const link = document.createElement('a');
         link.className = 'youth-link';
@@ -1197,6 +1198,52 @@
       add.textContent = '+ 교사·반 추가';
       add.onclick = () => box.replaceWith(teacherForm(null));
       box.append(h, grid, add);
+      return box;
+    }
+    // 청년부 명단: 성경필사 앱(pilsa)의 아론·훌 명단을 그대로 씀 (고치기는 필사 앱에서)
+    const pilsaDb = createSharedDb('pilsa');
+    let youthNames = null;
+    function youthRoster() {
+      const box = document.createElement('section');
+      box.className = 'student-classes';
+      if (!youthNames) {
+        box.textContent = '청년부 명단을 불러오는 중입니다…';
+        Promise.all(['aaron', 'hur'].map(g => pilsaDb.doc('rosters/' + g).get().then(s => s.exists ? s.data().names.map(String) : []).catch(() => [])))
+          .then(([aaron, hur]) => { youthNames = { aaron, hur }; if (deptDialog.open && currentDept === 'youth') openDept('youth'); });
+        return box;
+      }
+      const h = document.createElement('h3');
+      h.textContent = '청년부 명단';
+      const grid = document.createElement('ol');
+      grid.className = 'zone-grid';
+      for (const [g, label] of [['aaron', '아론 청년부'], ['hur', '훌 청년부']]) {
+        const names = youthNames[g].filter(n => !/부장$/.test(n));
+        const li = document.createElement('li');
+        li.className = 'roster-row zone-card';
+        const head = document.createElement('div');
+        head.className = 'zone-head';
+        const title = document.createElement('h3');
+        title.textContent = label;
+        const count = document.createElement('span');
+        count.textContent = names.length + '명';
+        head.append(title, count);
+        const list = document.createElement('ol');
+        list.className = 'zone-members roster-names';
+        for (const n of names) {
+          const item = document.createElement('li');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = n;
+          b.dataset.role = '청년';
+          b.addEventListener('click', () => openPerson({ name: n }, null, label));
+          item.append(b);
+          list.append(item);
+        }
+        if (!names.length) list.append(Object.assign(document.createElement('li'), { textContent: '명단 없음' }));
+        li.append(head, list);
+        grid.append(li);
+      }
+      box.append(h, grid);
       return box;
     }
     function teacherForm(t) {
@@ -1309,7 +1356,7 @@
     }
     // 시무장로 사진: 교인 정보 창에 올린 사진(이름 기준)을 이름 위에 동그랗게
     const elderPhotos = { 'name:김경복': 'photos/elder-kim-gyeongbok.jpg?v=2', 'name:김미연': 'photos/elder-kim-miyeon.jpg', 'name:김이삭': 'photos/elder-kim-isak.jpg', 'name:마옥렬': 'photos/elder-ma-okryeol.jpg', 'name:박순구': 'photos/elder-park-soongu.jpg', 'name:송현주': 'photos/elder-song-hyeonju.jpg' };
-    const namePhotos = { ...elderPhotos, 'name:엄정남': 'photos/eom-jeongnam.jpg', 'name:이현미': 'photos/lee-hyeonmi.jpg', 'name:송경숙': 'photos/song-gyeongsuk.jpg', 'name:손순례': 'photos/d1-01.jpg', 'name:김동매': 'photos/d1-02.jpg', 'name:조순미': 'photos/d1-03.jpg', 'name:최삼례': 'photos/d1-04.jpg', 'name:주정옥': 'photos/d1-05.jpg', 'name:황의선': 'photos/d1-06.jpg', 'name:조정순': 'photos/d1-07.jpg', 'name:이종희': 'photos/d1-08.jpg', 'name:김명진': 'photos/d1-09.jpg', 'name:정연실': 'photos/d1-10.jpg', 'name:최승현': 'photos/d1-11.jpg', 'name:김은경': 'photos/d1-12.jpg', 'name:오경화': 'photos/d1-13.jpg', 'name:구미경': 'photos/d1-14.jpg', 'name:이중희': 'photos/d1-15.jpg', 'name:남경미': 'photos/d1-16.jpg', 'name:박신자': 'photos/d1-17.jpg', 'name:유정희': 'photos/d1-18.jpg', 'name:신연희': 'photos/d1-19.jpg', 'name:구광희': 'photos/d1-20.jpg', 'name:유은미': 'photos/d1-21.jpg', 'name:김순예': 'photos/d1-22.jpg', 'name:박남옥': 'photos/d1-23.jpg', 'name:박무영': 'photos/d1-24.jpg', 'name:홍계순': 'photos/d1-25.jpg', 'name:탁옥녀': 'photos/d1-26.jpg', 'name:임영숙': 'photos/d1-27.jpg', 'name:최면화': 'photos/d1-28.jpg', 'name:김영임': 'photos/d1-29.jpg', 'name:이은영': 'photos/d1-30.jpg', 'name:최소영': 'photos/d1-31.jpg', 'name:박현숙': 'photos/d1-32.jpg', 'name:최은실': 'photos/d1-33.jpg', 'name:서인하': 'photos/d1-34.jpg', 'name:용미란': 'photos/d1-35.jpg', 'name:최재분': 'photos/d1-36.jpg', 'name:임윤선': 'photos/d1-37.jpg', 'name:이경자': 'photos/d1-38.jpg', 'name:최선미': 'photos/d1-39.jpg', 'name:박유경': 'photos/d1-40.jpg', 'name:윤명주': 'photos/p-41.jpg', 'name:박혜원': 'photos/p-42.jpg', 'name:김점순': 'photos/p-43.jpg', 'name:윤영미': 'photos/p-44.jpg', 'name:고은실': 'photos/p-45.jpg', 'name:정현옥': 'photos/p-46.jpg', 'name:강영미': 'photos/p-47.jpg', 'name:김주희': 'photos/p-48.jpg', 'name:김정미': 'photos/p-49.jpg', 'name:강윤희': 'photos/p-50.jpg', 'name:이지혜': 'photos/p-51.jpg', 'name:이승원': 'photos/p-52.jpg', 'name:김연희': 'photos/p-53.jpg', 'name:오정화': 'photos/p-54.jpg', 'name:나유정': 'photos/p-55.jpg', 'name:박영희': 'photos/p-56.jpg', 'name:노수남': 'photos/p-57.jpg', 'name:이행자': 'photos/p-58.jpg', 'name:최광자': 'photos/p-59.jpg', 'name:배현주': 'photos/p-60.jpg', 'name:이지수': 'photos/d1-21.jpg', 'name:김나경': 'photos/d1-22.jpg', 'name:조은실': 'photos/d1-23.jpg', 'name:이하영': 'photos/d1-24.jpg', 'name:박혜진': 'photos/d1-25.jpg', 'name:신상미': 'photos/d1-26.jpg', 'name:김민희': 'photos/d1-27.jpg', 'name:이현정': 'photos/d1-28.jpg', 'name:윤민정': 'photos/d1-29.jpg', 'name:유예림': 'photos/d1-30.jpg', 'name:성채은': 'photos/d1-31.jpg', 'name:박윤희': 'photos/d1-32.jpg', 'name:장인숙': 'photos/d1-33.jpg', 'name:오미숙': 'photos/d1-34.jpg', 'name:최덕순': 'photos/d1-35.jpg', 'name:이경희': 'photos/d1-36.jpg', 'name:서선희': 'photos/d1-37.jpg', 'name:이예진': 'photos/d1-38.jpg', 'name:유미숙': 'photos/d1-39.jpg', 'name:백혜란': 'photos/d1-40.jpg', 'name:이화신': 'photos/p-41.jpg', 'name:김점희': 'photos/p-42.jpg', 'name:이정숙': 'photos/p-43.jpg', 'name:노성호': 'photos/p-44.jpg', 'name:신은영': 'photos/p-45.jpg', 'name:하현진': 'photos/p-46.jpg', 'name:신하나': 'photos/p-47.jpg', 'name:김세진': 'photos/p-48.jpg', 'name:최은덕': 'photos/p-49.jpg', 'name:신경순': 'photos/p-50.jpg', 'name:송길자': 'photos/p-51.jpg', 'name:천애근': 'photos/p-52.jpg', 'name:김은진': 'photos/p-53.jpg', 'name:변준영': 'photos/p-54.jpg', 'name:윤영분': 'photos/p-55.jpg', 'name:한경아': 'photos/p-56.jpg', 'name:오경숙': 'photos/p-57.jpg', 'name:김승미': 'photos/p-58.jpg' , 'name:노성호': 'photos/m-01.jpg', 'name:변준영': 'photos/m-02.jpg', 'name:이승원': 'photos/m-03.jpg' };
+    const namePhotos = { ...elderPhotos, 'name:엄정남': 'photos/eom-jeongnam.jpg', 'name:이현미': 'photos/lee-hyeonmi.jpg', 'name:송경숙': 'photos/song-gyeongsuk.jpg', 'name:손순례': 'photos/d1-01.jpg', 'name:김동매': 'photos/d1-02.jpg', 'name:조순미': 'photos/d1-03.jpg', 'name:최삼례': 'photos/d1-04.jpg', 'name:주정옥': 'photos/d1-05.jpg', 'name:황의선': 'photos/d1-06.jpg', 'name:조정순': 'photos/d1-07.jpg', 'name:이종희': 'photos/d1-08.jpg', 'name:김명진': 'photos/d1-09.jpg', 'name:정연실': 'photos/d1-10.jpg', 'name:최승현': 'photos/d1-11.jpg', 'name:김은경': 'photos/d1-12.jpg', 'name:오경화': 'photos/d1-13.jpg', 'name:구미경': 'photos/d1-14.jpg', 'name:이중희': 'photos/d1-15.jpg', 'name:남경미': 'photos/d1-16.jpg', 'name:박신자': 'photos/d1-17.jpg', 'name:유정희': 'photos/d1-18.jpg', 'name:신연희': 'photos/d1-19.jpg', 'name:구광희': 'photos/d1-20.jpg', 'name:유은미': 'photos/d1-21.jpg', 'name:김순예': 'photos/d1-22.jpg', 'name:박남옥': 'photos/d1-23.jpg', 'name:박무영': 'photos/d1-24.jpg', 'name:홍계순': 'photos/d1-25.jpg', 'name:탁옥녀': 'photos/d1-26.jpg', 'name:임영숙': 'photos/d1-27.jpg', 'name:최면화': 'photos/d1-28.jpg', 'name:김영임': 'photos/d1-29.jpg', 'name:이은영': 'photos/d1-30.jpg', 'name:최소영': 'photos/d1-31.jpg', 'name:박현숙': 'photos/d1-32.jpg', 'name:최은실': 'photos/d1-33.jpg', 'name:서인하': 'photos/d1-34.jpg', 'name:용미란': 'photos/d1-35.jpg', 'name:최재분': 'photos/d1-36.jpg', 'name:임윤선': 'photos/d1-37.jpg', 'name:이경자': 'photos/d1-38.jpg', 'name:최선미': 'photos/d1-39.jpg', 'name:박유경': 'photos/d1-40.jpg', 'name:윤명주': 'photos/p-41.jpg', 'name:박혜원': 'photos/p-42.jpg', 'name:김점순': 'photos/p-43.jpg', 'name:윤영미': 'photos/p-44.jpg', 'name:고은실': 'photos/p-45.jpg', 'name:정현옥': 'photos/p-46.jpg', 'name:강영미': 'photos/p-47.jpg', 'name:김주희': 'photos/p-48.jpg', 'name:김정미': 'photos/p-49.jpg', 'name:강윤희': 'photos/p-50.jpg', 'name:이지혜': 'photos/p-51.jpg', 'name:이승원': 'photos/p-52.jpg', 'name:김연희': 'photos/p-53.jpg', 'name:오정화': 'photos/p-54.jpg', 'name:나유정': 'photos/p-55.jpg', 'name:박영희': 'photos/p-56.jpg', 'name:노수남': 'photos/p-57.jpg', 'name:이행자': 'photos/p-58.jpg', 'name:최광자': 'photos/p-59.jpg', 'name:배현주': 'photos/p-60.jpg', 'name:이지수': 'photos/d1-21.jpg', 'name:김나경': 'photos/d1-22.jpg', 'name:조은실': 'photos/d1-23.jpg', 'name:이하영': 'photos/d1-24.jpg', 'name:박혜진': 'photos/d1-25.jpg', 'name:신상미': 'photos/d1-26.jpg', 'name:김민희': 'photos/d1-27.jpg', 'name:이현정': 'photos/d1-28.jpg', 'name:윤민정': 'photos/d1-29.jpg', 'name:유예림': 'photos/d1-30.jpg', 'name:성채은': 'photos/d1-31.jpg', 'name:박윤희': 'photos/d1-32.jpg', 'name:장인숙': 'photos/d1-33.jpg', 'name:오미숙': 'photos/d1-34.jpg', 'name:최덕순': 'photos/d1-35.jpg', 'name:이경희': 'photos/d1-36.jpg', 'name:서선희': 'photos/d1-37.jpg', 'name:이예진': 'photos/d1-38.jpg', 'name:유미숙': 'photos/d1-39.jpg', 'name:백혜란': 'photos/d1-40.jpg', 'name:이화신': 'photos/p-41.jpg', 'name:김점희': 'photos/p-42.jpg', 'name:이정숙': 'photos/p-43.jpg', 'name:노성호': 'photos/p-44.jpg', 'name:신은영': 'photos/p-45.jpg', 'name:하현진': 'photos/p-46.jpg', 'name:신하나': 'photos/p-47.jpg', 'name:김세진': 'photos/p-48.jpg', 'name:최은덕': 'photos/p-49.jpg', 'name:신경순': 'photos/p-50.jpg', 'name:송길자': 'photos/p-51.jpg', 'name:천애근': 'photos/p-52.jpg', 'name:김은진': 'photos/p-53.jpg', 'name:변준영': 'photos/p-54.jpg', 'name:윤영분': 'photos/p-55.jpg', 'name:한경아': 'photos/p-56.jpg', 'name:오경숙': 'photos/p-57.jpg', 'name:김승미': 'photos/p-58.jpg' , 'name:노성호': 'photos/m-01.jpg', 'name:변준영': 'photos/m-02.jpg', 'name:이승원': 'photos/m-03.jpg', 'name:김한신': 'photos/m-01.jpg', 'name:나영재': 'photos/m-02.jpg', 'name:이동기': 'photos/m-03.jpg', 'name:박시온': 'photos/m-04.jpg', 'name:김민석': 'photos/m-05.jpg', 'name:윤지성': 'photos/m-01.jpg', 'name:김영찬': 'photos/m-02.jpg', 'name:박영석': 'photos/m-03.jpg', 'name:설재훈': 'photos/m-04.jpg' };
     // 사진이 아직 없는 이름: 이름마다 늘 같은 임시 사진 (목사·형제는 남성 사진)
     const femalePool = [...Array.from({ length: 40 }, (_, i) => 'photos/d1-' + String(i + 1).padStart(2, '0') + '.jpg'), ...Array.from({ length: 20 }, (_, i) => 'photos/p-' + (i + 41) + '.jpg'), ...Array.from({ length: 5 }, (_, i) => 'photos/f-0' + (i + 1) + '.jpg')];
     const malePool = Array.from({ length: 5 }, (_, i) => 'photos/m-0' + (i + 1) + '.jpg');
