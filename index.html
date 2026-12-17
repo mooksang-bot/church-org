@@ -594,7 +594,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">203</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">205</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -1222,7 +1222,7 @@
         const edit = document.createElement('button');
         edit.type = 'button';
         edit.className = 'student-edit';
-        edit.textContent = '✎ 수정';
+        edit.textContent = '✎ 교사·학생 수정';
         edit.onclick = () => box.replaceWith(teacherForm(t));
         li.append(head, leaders, list, edit);
         grid.append(li);
@@ -1234,9 +1234,9 @@
       add.textContent = '+ 교사 & 학생 추가';
       const choices = document.createElement('div');
       choices.className = 'view-tabs student-choices';
-      choices.style.gridTemplateColumns = '1fr 1fr 1fr';
+      choices.style.gridTemplateColumns = 'repeat(2, 1fr)';
       choices.hidden = true;
-      for (const [label, make] of [['부장 입력', headForm], ['교사 입력', () => teacherForm(null)], ['학생 입력', studentForm]]) {
+      for (const [label, make] of [['부장 입력', headForm], ['교사 입력', () => teacherForm(null)], ['학생 입력', studentForm], ['교사·학생 수정', editPicker]]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = label;
@@ -1380,6 +1380,22 @@
       }
       return form;
     }
+    // 교사·학생 수정: 반을 고르면 그 반의 교사·반 이름·학생 명단 수정 창
+    function editPicker() {
+      if (!studentTeachers.length) {
+        const p = simpleForm('교사·학생 수정', '<p>아직 만든 반이 없습니다. 먼저 "교사 입력"을 해 주세요.</p>', () => false);
+        p.querySelector('[type=submit]').hidden = true;
+        return p;
+      }
+      const form = simpleForm('교사·학생 수정', '<label>고칠 반 <select name="cls"></select></label>', f => {
+        f.replaceWith(teacherForm(studentTeachers.find(x => x.id === f.elements.cls.value)));
+        return false;
+      });
+      for (const t of studentTeachers) form.elements.cls.append(new Option((t.cls || '반 이름 없음') + ' · ' + t.name + ' 교사', t.id));
+      const submit = form.querySelector('[type=submit]');
+      submit.textContent = '수정하기';
+      return form;
+    }
     function studentForm() {
       if (!studentTeachers.length) {
         const p = simpleForm('학생 입력', '<p>먼저 "교사 입력"에서 교사와 반을 만들어 주세요.</p>', () => false);
@@ -1400,7 +1416,7 @@
       const form = document.createElement('form');
       form.className = 'roster-editor student-form';
       form.innerHTML = '<h3></h3><label>교사 이름 <input name="name" required maxlength="20"></label><label>담당 반 <input name="cls" maxlength="20" placeholder="예: 중1반"></label><label>학생 이름 (한 줄에 한 명) <textarea name="students" rows="6" spellcheck="false"></textarea></label><p class="photo-status" role="status"></p><div class="dialog-actions roster-actions"><button type="button" data-act="cancel">취소</button><button type="submit">저장</button></div>';
-      form.querySelector('h3').textContent = t ? '교사·반 수정' : '교사·반 추가';
+      form.querySelector('h3').textContent = t ? '교사·학생 수정' : '교사·반 추가';
       form.elements.name.value = t?.name || '';
       form.elements.cls.value = t?.cls || '';
       form.elements.students.value = (t?.students || []).join('\n');
