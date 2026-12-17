@@ -232,6 +232,7 @@
     .student-add { display: block; width: 100%; margin-top: 12px; }
     .student-form textarea, .student-form input, .student-form select { width: 100%; font: inherit; }
     .head-list { margin: 10px 0 0; padding-left: 1.2em; }
+    .dept-people .head-del { display: block; width: 100%; margin-top: 4px; padding: 6px; min-height: 0; color: #fff; font-size: .85rem; }
     .head-list button { min-height: 0; padding: 2px 10px; font-size: .8rem; }
     .enter-district { display: block; width: 100%; padding: 14px; font: inherit; font-size: 1.15rem; font-weight: 800; color: var(--accent); cursor: pointer; }
     .view-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 6px; }
@@ -594,7 +595,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">205</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">206</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -1141,6 +1142,20 @@
           } else {
             b.addEventListener('click', showInfo);
             li.append(b);
+            // 학생부 부장: 삭제 버튼
+            if (key === 'student' && entry.id) {
+              const del = document.createElement('button');
+              del.type = 'button';
+              del.className = 'info head-del';
+              del.textContent = '삭제';
+              del.onclick = async () => {
+                if (!confirm(name + '을(를) 부장 명단에서 지울까요?')) return;
+                del.disabled = true;
+                try { await studentDb.collection('heads').doc(entry.id).delete(); await loadTeachers(); }
+                catch { del.disabled = false; alert('지우지 못했습니다. 인터넷 연결을 확인해 주세요.'); }
+              };
+              li.append(del);
+            }
           }
           leaderPhoto(personKey(name)).then(blob => {
             const src = namePhotos[personKey(name)] || (blob && URL.createObjectURL(blob)) || autoPhoto(personKey(name), name);
@@ -1470,7 +1485,7 @@
     // shortcut: 이름이 같은 다른 사람은 구분 못 함, 동명이인이 생기면 고유 번호로 바꿀 것
     function personKey(name) {
       return 'name:' + name.trim().replace(/\s+/g, ' ')
-        .replace(/\s*(목사|전도사|간사|장로|집사|권사|성도|교구장|부교구장|부장|교사)$/, '');
+        .replace(/(\s*(목사|전도사|간사|장로님?|집사|권사|성도|교구장|부교구장|부장|교사))+$/, '');
     }
     function portraitName(button) {
       const photoId = button.dataset.photo;
