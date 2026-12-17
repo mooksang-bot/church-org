@@ -546,6 +546,11 @@
     .officers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
     .officers button { overflow-wrap:anywhere; }
     .officers .pastor-photo { width:70px; height:70px; }
+    .officers button { color:#fff8e7 !important; }
+    .officers button > span:nth-child(2) { color:#ffd772; font-size:1.05rem; font-weight:800; text-shadow:0 1px 3px #000; }
+    .officers button > strong { color:#fff8e7; font-size:1.1rem; font-weight:800; text-shadow:0 1px 3px #000; }
+    .officers button > span[hidden] { display:none; }
+    .officers button > span:nth-child(4) { color:#f4ece0; font-size:.85rem; }
     .youth-link { display:block; padding:14px 8px; border:1px solid var(--accent); border-radius:10px; color:var(--accent); text-align:center; text-decoration:none; background:var(--soft); }
     .youth-link:last-child { margin-top:12px; font-weight:700; }
     @media(max-width:740px) {
