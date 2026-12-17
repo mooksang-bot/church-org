@@ -265,6 +265,8 @@
     .events-card small { color: #fff8e7; font-size: .85rem; }
     .ev-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
     .ev-month { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    .month-pop { width: min(520px, calc(100% - 16px)); }
+    .month-pop .nb-list { margin: 0 0 12px; }
     .ev-month { cursor: pointer; }
     .ev-month:hover { border-color: #5ee7ff; }
     .ev-month h3 { margin: 0 0 6px; color: var(--accent); font-size: 1rem; }
@@ -643,7 +645,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">214</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">216</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -1522,14 +1524,10 @@
           + '<div class="ev-year">' + months + '</div></div>';
         pop.querySelector('h2').textContent = '📅 ' + dept.title + ' ' + year + ' 연중 행사표';
         pop.querySelector('[data-close]').onclick = () => pop.close();
-        // 월 칸을 누르면 그 달 1일로 입력 칸 채우고 행사명에 커서
+        // 월 칸을 누르면 그 달 일정 입력 창
         for (const sec of pop.querySelectorAll('.ev-month')) sec.onclick = event => {
           if (event.target.closest('button')) return;
-          editing = null;
-          presetMonth = Number(sec.dataset.month);
-          render();
-          pop.querySelector('.nb-body').scrollTop = 0;
-          pop.querySelector('[name=title]').focus();
+          openMonth(Number(sec.dataset.month));
         };
         for (const y of pop.querySelectorAll('[data-y]')) y.onclick = () => { year += Number(y.dataset.y); render(); };
         const form = pop.querySelector('form');
@@ -1552,6 +1550,43 @@
             try { await db.collection('events').doc(ev.id).delete(); await load(); } catch { alert('지우지 못했습니다.'); }
           };
         }
+      }
+      // 한 달 입력 창: 그 달 일정 목록 + 날짜(일)·행사명·장소를 바로 여러 개 입력
+      function openMonth(m) {
+        const mm = String(m).padStart(2, '0');
+        const box = document.createElement('dialog');
+        box.className = 'profile-dialog month-pop';
+        box.addEventListener('close', () => { box.remove(); render(); });
+        const days = new Date(year, m, 0).getDate();
+        const dayOptions = Array.from({ length: days }, (_, i) => '<option value="' + String(i + 1).padStart(2, '0') + '">' + (i + 1) + '일</option>').join('');
+        const draw = () => {
+          const list = events.filter(x => x.date.startsWith(year + '-' + mm)).sort((a, c) => a.date.localeCompare(c.date));
+          box.innerHTML = '<header class="dialog-header"><h2>' + year + '년 ' + m + '월 일정</h2><button type="button" data-close>닫기</button></header>'
+            + '<ol class="nb-list">' + (list.map(x => '<li data-id="' + x.id + '"><div class="nb-meta">' + esc(x.date.slice(8)) + '일' + (x.end && x.end !== x.date ? ' ~ ' + esc(x.end.slice(5).replace('-', '/')) : '') + (x.place ? ' · ' + esc(x.place) : '') + '</div><p><b>' + esc(x.title) + '</b>' + (x.note ? '<br>' + esc(x.note) : '') + '</p><div class="nb-acts"><button type="button" data-del>삭제</button></div></li>').join('') || '<li class="dept-empty">아직 이 달 일정이 없습니다.</li>') + '</ol>'
+            + '<form class="nb-form month-add"><label>날짜 <select name="day">' + dayOptions + '</select></label><label>며칠간 <select name="len">' + [1,2,3,4,5,6,7].map(n => '<option value="' + n + '">' + (n === 1 ? '하루' : n + '일간') + '</option>').join('') + '</select></label><label class="nb-wide">할 일·행사 <input name="title" required maxlength="40" placeholder="예: 여름 성경학교"></label><label class="nb-wide">장소·메모 <input name="place" maxlength="60"></label><button type="submit">+ 추가</button><p class="photo-status" role="status"></p></form>';
+          box.querySelector('[data-close]').onclick = () => box.close();
+          const form = box.querySelector('form');
+          form.onsubmit = async event => {
+            event.preventDefault();
+            const f = form.elements;
+            const date = year + '-' + mm + '-' + f.day.value;
+            const endD = new Date(date + 'T12:00:00');
+            endD.setDate(endD.getDate() + Number(f.len.value) - 1);
+            const data = { date, end: Number(f.len.value) > 1 ? endD.toISOString().slice(0, 10) : '', title: f.title.value.trim(), place: f.place.value.trim(), note: '' };
+            form.querySelector('[role=status]').textContent = '저장하는 중…';
+            try { await db.collection('events').doc(crypto.randomUUID()).set(data); await load(); draw(); box.querySelector('[name=title]').focus(); }
+            catch { form.querySelector('[role=status]').textContent = '저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'; }
+          };
+          for (const li of box.querySelectorAll('li[data-id]')) li.querySelector('[data-del]').onclick = async () => {
+            const ev = events.find(x => x.id === li.dataset.id);
+            if (!confirm(ev.title + ' 일정을 지울까요?')) return;
+            try { await db.collection('events').doc(ev.id).delete(); await load(); draw(); } catch { alert('지우지 못했습니다.'); }
+          };
+        };
+        draw();
+        document.body.append(box);
+        box.showModal();
+        box.querySelector('[name=title]').focus();
       }
       render();
       load();
