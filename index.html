@@ -232,6 +232,13 @@
     .student-add { display: block; width: 100%; margin-top: 12px; }
     .student-form textarea, .student-form input, .student-form select { width: 100%; font: inherit; }
     .head-list { margin: 10px 0 0; padding-left: 1.2em; }
+    .class-view { flex: 1; overflow: auto; grid-template-columns: 1fr !important; align-content: start; gap: 8px; }
+    .class-view .zone-person { display: flex; justify-items: start; align-items: center; gap: 14px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; text-align: left; }
+    .class-view .class-teacher { justify-content: center; flex-direction: column; text-align: center; border-color: var(--accent); }
+    .class-view .class-teacher .zone-photo { width: 130px; height: 130px; }
+    .class-info { display: grid; gap: 2px; min-width: 0; }
+    .class-info strong { color: #fff8e7; font-size: 1.1rem; }
+    .class-info small { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
     .dept-people .head-del { display: block; width: 100%; margin-top: 4px; padding: 6px; min-height: 0; color: #fff; font-size: .85rem; }
     .head-list button { min-height: 0; padding: 2px 10px; font-size: .8rem; }
     .enter-district { display: block; width: 100%; padding: 14px; font: inherit; font-size: 1.15rem; font-weight: 800; color: var(--accent); cursor: pointer; }
@@ -595,7 +602,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">206</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">208</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -1196,52 +1203,31 @@
       box.className = 'student-classes';
       if (!studentTeachers) { box.textContent = '반 명단을 불러오는 중입니다…'; loadTeachers(); return box; }
       const h = document.createElement('h3');
-      h.textContent = '교사 · 반 (' + studentTeachers.length + '반)';
-      const grid = document.createElement('ol');
-      grid.className = 'zone-grid';
+      h.textContent = '교사 (' + studentTeachers.length + '명)';
+      // 교사: 부장처럼 사진 박스만, 누르면 그 반 창(교사 사진 + 학생 이름·기본 정보)
+      const grid = document.createElement('ul');
+      grid.className = 'dept-people';
       for (const t of studentTeachers) {
         const li = document.createElement('li');
-        li.className = 'roster-row zone-card';
-        const head = document.createElement('div');
-        head.className = 'zone-head';
-        const title = document.createElement('h3');
-        title.textContent = t.cls || '반 이름 없음';
-        const count = document.createElement('span');
-        count.textContent = (t.students?.length || 0) + '명';
-        head.append(title, count);
-        const leaders = document.createElement('div');
-        leaders.className = 'zone-leaders';
-        const tb = document.createElement('button');
-        tb.type = 'button';
-        tb.className = 'zone-person';
-        tb.dataset.name = t.name;
-        tb.dataset.role = '교사';
-        tb.innerHTML = '<span class="zone-photo"></span><strong></strong><small>담당 교사</small>';
-        tb.querySelector('.zone-photo').textContent = t.name[0];
-        tb.querySelector('strong').textContent = t.name;
-        tb.addEventListener('click', () => openPerson({ name: t.name }, null, '학생부 ' + (t.cls || '') + ' 교사'));
-        leaders.append(tb);
-        const list = document.createElement('ol');
-        list.className = 'zone-members roster-names';
-        for (const s of t.students || []) {
-          const item = document.createElement('li');
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = s;
-          b.dataset.role = '학생';
-          b.addEventListener('click', () => openPerson({ name: s }, null, '학생부 ' + (t.cls || '') + ' 학생'));
-          item.append(b);
-          list.append(item);
-        }
-        if (!list.childElementCount) list.append(Object.assign(document.createElement('li'), { textContent: '아직 학생이 없습니다' }));
-        const edit = document.createElement('button');
-        edit.type = 'button';
-        edit.className = 'student-edit';
-        edit.textContent = '✎ 교사·학생 수정';
-        edit.onclick = () => box.replaceWith(teacherForm(t));
-        li.append(head, leaders, list, edit);
+        const b = document.createElement('button');
+        b.type = 'button';
+        const photo = document.createElement('span');
+        photo.className = 'pastor-photo';
+        const img = new Image();
+        img.alt = '';
+        img.src = namePhotos[personKey(t.name)] || autoPhoto(personKey(t.name), t.name);
+        photo.append(img);
+        leaderPhoto(personKey(t.name)).then(blob => { if (blob && !namePhotos[personKey(t.name)]) img.src = URL.createObjectURL(blob); });
+        const strong = document.createElement('strong');
+        strong.textContent = t.name + ' 교사';
+        const small = document.createElement('small');
+        small.textContent = (t.cls || '반 이름 없음') + ' · ' + (t.students?.length || 0) + '명';
+        b.append(photo, strong, small);
+        b.onclick = () => showClass(t);
+        li.append(b);
         grid.append(li);
       }
+      if (!studentTeachers.length) grid.append(Object.assign(document.createElement('li'), { className: 'dept-empty', textContent: '아직 등록된 교사가 없습니다.' }));
       // + 교사 & 학생 추가 → 부장 / 교사 / 학생 입력 창 고르기
       const add = document.createElement('button');
       add.type = 'button';
@@ -1357,6 +1343,77 @@
       for (const [g, label] of youthGroups) grid.append(youthCard(g, label));
       box.append(h, grid);
       return box;
+    }
+    const studentProfile = id => new Promise(resolve => {
+      const request = indexedDB.open('church-org-people', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('profiles');
+      request.onerror = () => resolve(null);
+      request.onsuccess = () => {
+        const get = request.result.transaction('profiles').objectStore('profiles').get(id);
+        get.onsuccess = () => resolve(get.result ?? null);
+        get.onerror = () => resolve(null);
+      };
+    });
+    // 교사 박스 클릭 → 한 화면: 맨 위 담당 교사 사진, 아래로 학생 이름과 기본 정보
+    function showClass(t) {
+      const label = '학생부 ' + (t.cls || '');
+      const pop = document.createElement('dialog');
+      pop.className = 'profile-dialog youth-group-pop';
+      const head = document.createElement('header');
+      head.className = 'dialog-header';
+      const title = document.createElement('h2');
+      title.textContent = (t.cls || '반') + ' · 학생 ' + (t.students?.length || 0) + '명';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = '닫기';
+      close.onclick = () => pop.close();
+      let editing = false;
+      pop.addEventListener('close', () => { pop.remove(); if (deptDialog.open && !editing) openDept('student'); });
+      head.append(title, close);
+      const body = document.createElement('ol');
+      body.className = 'zone-grid class-view';
+      const person = (name, role) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'zone-person' + (role === '교사' ? ' class-teacher' : ' class-student');
+        b.dataset.name = name;
+        b.dataset.role = label + ' ' + role;
+        const photo = document.createElement('span');
+        photo.className = 'zone-photo';
+        const img = new Image();
+        img.alt = '';
+        const id = personKey(name);
+        img.src = namePhotos[id] || autoPhoto(id, name);
+        photo.append(img);
+        const text = document.createElement('span');
+        text.className = 'class-info';
+        const strong = document.createElement('strong');
+        strong.textContent = role === '교사' ? name + ' 교사' : name;
+        const info = document.createElement('small');
+        info.textContent = role === '교사' ? '담당 교사' : '연락처 없음';
+        text.append(strong, info);
+        b.append(photo, text);
+        b.addEventListener('click', () => openPerson({ name }, null, label + ' ' + role));
+        studentProfile(id).then(p => {
+          if (p?.photo && !namePhotos[id]) img.src = URL.createObjectURL(p.photo);
+          if (role !== '교사') info.textContent = [p?.phone || '연락처 없음', p?.position, p?.address].filter(Boolean).join(' · ');
+        });
+        li.append(b);
+        return li;
+      };
+      body.append(person(t.name, '교사'));
+      for (const n of t.students || []) body.append(person(n, '학생'));
+      if (!(t.students || []).length) body.append(Object.assign(document.createElement('li'), { className: 'dept-empty', textContent: '아직 학생이 없습니다.' }));
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'student-add';
+      edit.textContent = '✎ 교사·학생 수정';
+      edit.onclick = () => { editing = true; pop.close(); document.querySelector('.student-classes')?.replaceWith(teacherForm(t)); };
+      pop.append(head, body, edit);
+      document.body.append(pop);
+      pop.showModal();
+      close.focus();
     }
     // 학생부 입력 창 공통 틀
     function simpleForm(titleText, inner, onSave) {
