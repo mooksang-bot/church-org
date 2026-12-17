@@ -257,6 +257,7 @@
     .member-pop dt { color: var(--muted); }
     .member-pop dd { margin: 0; overflow-wrap: anywhere; }
     .member-pop .dialog-actions { justify-content: center; }
+    .member-pop .zone-grid { text-align: left; }
     .roster-actions { justify-content: flex-end; }
     .roster-editor { overflow: auto; padding: 2px 3px; }
     .roster-editor label { display: grid; gap: 4px; margin-top: 8px; font-size: 0.9rem; }
@@ -1093,14 +1094,16 @@
           const showInfo = () => openPerson({ id: personKey(name), name }, null, dept.title + ' ' + role + (note ? ' · ' + note : ''));
           if (youthHeads) {
             const group = note.split(' ')[0];
-            b.setAttribute('aria-label', name + ' · ' + group + ' 명단 열기');
-            b.onclick = () => location.href = 'youth.html?group=' + group;
+            // 사진: 마우스 올리면 정보 카드, 누르면 개인 정보 / 아래 버튼: 그 청년부 명단 창
+            b.dataset.name = name;
+            b.dataset.role = dept.title + ' 부장 · ' + note;
+            b.onclick = showInfo;
             const head = document.createElement('div');
             const info = document.createElement('button');
             info.type = 'button';
             info.className = 'info';
-            info.textContent = '개인정보';
-            info.onclick = showInfo;
+            info.textContent = group + ' 청년부';
+            info.onclick = () => showYouthGroup(group === '아론' ? 'aaron' : 'hur');
             head.append(b, info);
             li.append(head);
           } else {
@@ -1200,6 +1203,58 @@
       box.append(h, grid, add);
       return box;
     }
+    const youthGroups = [['aaron', '아론 청년부'], ['hur', '훌 청년부']];
+    function youthCard(g, label) {
+      const names = youthNames[g].filter(n => !/부장$/.test(n));
+      const li = document.createElement('li');
+      li.className = 'roster-row zone-card';
+      const head = document.createElement('div');
+      head.className = 'zone-head';
+      const title = document.createElement('h3');
+      title.textContent = label;
+      const count = document.createElement('span');
+      count.textContent = names.length + '명';
+      head.append(title, count);
+      const list = document.createElement('ol');
+      list.className = 'zone-members roster-names';
+      for (const n of names) {
+        const item = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = n;
+        b.dataset.role = '청년';
+        b.addEventListener('click', () => openPerson({ name: n }, null, label));
+        item.append(b);
+        list.append(item);
+      }
+      if (!names.length) list.append(Object.assign(document.createElement('li'), { textContent: '명단 없음' }));
+      li.append(head, list);
+      return li;
+    }
+    // 부장 아래 "아론/훌 청년부" 버튼 → 그 청년부 명단 창
+    async function showYouthGroup(g) {
+      if (!youthNames) await new Promise(resolve => { youthRoster(); const t = setInterval(() => { if (youthNames) { clearInterval(t); resolve(); } }, 200); });
+      const pop = document.createElement('div');
+      pop.className = 'member-pop';
+      const box = document.createElement('div');
+      box.className = 'member-pop-box';
+      const grid = document.createElement('ol');
+      grid.className = 'zone-grid';
+      grid.style.gridTemplateColumns = '1fr';
+      grid.append(youthCard(g, youthGroups.find(x => x[0] === g)[1]));
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.textContent = '닫기';
+      close.onclick = () => pop.remove();
+      const actions = document.createElement('div');
+      actions.className = 'dialog-actions';
+      actions.append(close);
+      box.append(grid, actions);
+      pop.append(box);
+      pop.addEventListener('click', event => { if (event.target === pop) pop.remove(); });
+      deptDialog.append(pop);
+      close.focus();
+    }
     // 청년부 명단: 성경필사 앱(pilsa)의 아론·훌 명단을 그대로 씀 (고치기는 필사 앱에서)
     const pilsaDb = createSharedDb('pilsa');
     let youthNames = null;
@@ -1216,33 +1271,7 @@
       h.textContent = '청년부 명단';
       const grid = document.createElement('ol');
       grid.className = 'zone-grid';
-      for (const [g, label] of [['aaron', '아론 청년부'], ['hur', '훌 청년부']]) {
-        const names = youthNames[g].filter(n => !/부장$/.test(n));
-        const li = document.createElement('li');
-        li.className = 'roster-row zone-card';
-        const head = document.createElement('div');
-        head.className = 'zone-head';
-        const title = document.createElement('h3');
-        title.textContent = label;
-        const count = document.createElement('span');
-        count.textContent = names.length + '명';
-        head.append(title, count);
-        const list = document.createElement('ol');
-        list.className = 'zone-members roster-names';
-        for (const n of names) {
-          const item = document.createElement('li');
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = n;
-          b.dataset.role = '청년';
-          b.addEventListener('click', () => openPerson({ name: n }, null, label));
-          item.append(b);
-          list.append(item);
-        }
-        if (!names.length) list.append(Object.assign(document.createElement('li'), { textContent: '명단 없음' }));
-        li.append(head, list);
-        grid.append(li);
-      }
+      for (const [g, label] of youthGroups) grid.append(youthCard(g, label));
       box.append(h, grid);
       return box;
     }
@@ -1615,7 +1644,7 @@
         };
       });
       document.addEventListener('pointerover', async event => {
-        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait');
+        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait, .dept-people button[data-name]');
         if (!button) return;
         const name = button.dataset.name || button.firstChild.textContent.trim();
         if (hoverName === name && !card.hidden) return;
@@ -1648,7 +1677,7 @@
         card.style.top = (r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px';
       });
       document.addEventListener('pointerout', event => {
-        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait');
+        const button = event.target.closest?.('.roster-names button, .zone-person, .training-photo .portrait, .dept-people button[data-name]');
         if (button && !button.contains(event.relatedTarget)) { card.hidden = true; hoverName = ''; }
       });
       document.addEventListener('pointerout', event => {
