@@ -157,7 +157,8 @@ body :is(button,a):active { transform: scale(.97); }
 body :is(.actions button[aria-pressed=true],button.primary,.profile-dialog button[type=submit],a.youth-link[href="youth.html"]) {
   position: relative;
   overflow: hidden;
-  color: #301a08;
+  color: #fff !important;
+  text-shadow: 0 1px 3px #000a;
   background: var(--gold) padding-box,var(--rim) border-box;
   box-shadow: 0 4px 16px #ffbd4326;
   font-weight: 800;
