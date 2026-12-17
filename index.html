@@ -265,7 +265,10 @@
     .events-card small { color: #fff8e7; font-size: .85rem; }
     .ev-year { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
     .ev-month { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    .ev-month { cursor: pointer; }
+    .ev-month:hover { border-color: #5ee7ff; }
     .ev-month h3 { margin: 0 0 6px; color: var(--accent); font-size: 1rem; }
+    .ev-month h3 small { margin-left: 6px; color: #5ee7ff; font-size: .75rem; }
     .ev-years { display: flex; justify-content: center; align-items: center; gap: 14px; margin-bottom: 10px; }
     .ev-years b { color: var(--accent); font-size: 1.2rem; }
     .ev-years button { min-height: 0; padding: 4px 12px; }
@@ -640,7 +643,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">213</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">214</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -1502,23 +1505,32 @@
       pop.addEventListener('close', () => { pop.remove(); if (deptDialog.open) openDept(key); });
       document.body.append(pop);
       pop.showModal();
-      let events = [], editing = null;
+      let events = [], editing = null, presetMonth = 0;
       let year = new Date().getFullYear();
       async function load() {
         try { events = (await db.collection('events').get()).docs.map(d => ({ id: d.id, ...d.data() })); } catch {}
         render();
       }
       function render() {
-        const e = editing || {};
+        const e = editing || (presetMonth ? { date: year + '-' + String(presetMonth).padStart(2, '0') + '-01' } : {});
         const months = Array.from({ length: 12 }, (_, i) => i + 1).map(m => {
           const list = events.filter(x => x.date.startsWith(year + '-') && Number(x.date.slice(5, 7)) === m).sort((a, c) => a.date.localeCompare(c.date));
-          return '<section class="ev-month"><h3>' + m + '월</h3>' + (list.map(x => '<div class="ev-row" data-id="' + x.id + '"><span class="ev-date">' + esc(x.date.slice(5).replace('-', '/')) + (x.end && x.end !== x.date ? '~' + esc(x.end.slice(5).replace('-', '/')) : '') + '</span><span class="ev-title"><b>' + esc(x.title) + '</b>' + (x.place ? ' · ' + esc(x.place) : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span><span class="nb-acts"><button type="button" data-edit>수정</button><button type="button" data-del>삭제</button></span></div>').join('') || '<p class="dept-empty">—</p>') + '</section>';
+          return '<section class="ev-month" data-month="' + m + '" title="눌러서 ' + m + '월 행사 입력"><h3>' + m + '월 <small>+ 입력</small></h3>' + (list.map(x => '<div class="ev-row" data-id="' + x.id + '"><span class="ev-date">' + esc(x.date.slice(5).replace('-', '/')) + (x.end && x.end !== x.date ? '~' + esc(x.end.slice(5).replace('-', '/')) : '') + '</span><span class="ev-title"><b>' + esc(x.title) + '</b>' + (x.place ? ' · ' + esc(x.place) : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span><span class="nb-acts"><button type="button" data-edit>수정</button><button type="button" data-del>삭제</button></span></div>').join('') || '<p class="dept-empty">—</p>') + '</section>';
         }).join('');
         pop.innerHTML = '<header class="dialog-header"><h2></h2><button type="button" data-close>닫기</button></header><div class="nb-body"><div class="ev-years"><button type="button" data-y="-1">◀ ' + (year - 1) + '</button><b>' + year + '년</b><button type="button" data-y="1">' + (year + 1) + ' ▶</button></div>'
           + '<form class="nb-form"><label>시작일 <input name="date" type="date" required value="' + esc(e.date || '') + '"></label><label>종료일 <input name="end" type="date" value="' + esc(e.end || '') + '"></label><label>행사명 <input name="title" required maxlength="40" value="' + esc(e.title || '') + '" placeholder="예: 여름 수련회"></label><label>장소 <input name="place" maxlength="40" value="' + esc(e.place || '') + '"></label><label class="nb-wide">내용 <textarea name="note" rows="2">' + esc(e.note || '') + '</textarea></label><button type="submit">' + (editing ? '수정 저장' : '저장') + '</button>' + (editing ? '<button type="button" data-cancel>취소</button>' : '') + '<p class="photo-status" role="status"></p></form>'
           + '<div class="ev-year">' + months + '</div></div>';
         pop.querySelector('h2').textContent = '📅 ' + dept.title + ' ' + year + ' 연중 행사표';
         pop.querySelector('[data-close]').onclick = () => pop.close();
+        // 월 칸을 누르면 그 달 1일로 입력 칸 채우고 행사명에 커서
+        for (const sec of pop.querySelectorAll('.ev-month')) sec.onclick = event => {
+          if (event.target.closest('button')) return;
+          editing = null;
+          presetMonth = Number(sec.dataset.month);
+          render();
+          pop.querySelector('.nb-body').scrollTop = 0;
+          pop.querySelector('[name=title]').focus();
+        };
         for (const y of pop.querySelectorAll('[data-y]')) y.onclick = () => { year += Number(y.dataset.y); render(); };
         const form = pop.querySelector('form');
         const status = form.querySelector('[role=status]');
@@ -1529,7 +1541,7 @@
           const data = { date: f.date.value, end: f.end.value, title: f.title.value.trim(), place: f.place.value.trim(), note: f.note.value.trim() };
           if (data.end && data.end < data.date) { status.textContent = '종료일은 시작일 이후로 골라 주세요.'; return; }
           status.textContent = '저장하는 중…';
-          try { await db.collection('events').doc(editing?.id || crypto.randomUUID()).set(data); editing = null; await load(); }
+          try { await db.collection('events').doc(editing?.id || crypto.randomUUID()).set(data); editing = null; presetMonth = 0; await load(); }
           catch { status.textContent = '저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'; }
         };
         for (const row of pop.querySelectorAll('.ev-row')) {
