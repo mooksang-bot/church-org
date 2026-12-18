@@ -645,7 +645,7 @@
   <main class="wrap">
     <header class="intro">
       <h1>세계로 중앙 교회 조직도</h1>
-      <p class="edit-count">[수정중 <b id="edit-count">218</b> ^^]</p>
+      <p class="edit-count">[수정중 <b id="edit-count">291</b> ^^]</p>
       <p id="photo-status" class="photo-status" role="status"></p>
     </header>
     <input id="photo-file" type="file" accept="image/*" hidden>
@@ -922,6 +922,7 @@
     <p class="photo-status" id="training-status" role="status"></p>
   </dialog>
   <script src="shared-db.js"></script>
+  <script src="people-sync.js"></script>
   <script src="youth-crypto.js"></script>
   <script src="훈련반.js"></script>
   <script src="교인정보.js"></script>
@@ -1794,6 +1795,12 @@
       document.querySelector('#roster-list').scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
     for (const enter of document.querySelectorAll('[data-enter]')) enter.addEventListener('click', () => document.querySelector('[data-district="' + enter.dataset.enter + '"]').click());
+    // 다른 사람이 입력한 정보가 내려오면 화면 새로 그림 (창이 열려 있으면 닫은 뒤)
+    document.addEventListener('people-synced', () => {
+      const refresh = () => location.reload();
+      if (!document.querySelector('dialog[open]')) return refresh();
+      const wait = setInterval(() => { if (!document.querySelector('dialog[open]')) { clearInterval(wait); refresh(); } }, 1500);
+    });
     // 한 사람 = 한 기록: 이름(직분 뗀)으로 사진·정보를 묶어 조직도 모든 자리에 똑같이 보이게 함
     // shortcut: 이름이 같은 다른 사람은 구분 못 함, 동명이인이 생기면 고유 번호로 바꿀 것
     function personKey(name) {

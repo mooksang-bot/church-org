@@ -136,9 +136,16 @@ function mountPersonProfiles(dialog) {
     try {
       await withProfileStore('readwrite', store => store.put(profile, id));
       document.dispatchEvent(new CustomEvent('person-saved', { detail: { id } }));
+      if (session === currentSession) status.textContent = '저장 중… (모두에게 공유)';
+      // 공유 저장소에도 올림 (주민번호는 올리지 않음)
+      let sharedOk = true;
+      try {
+        await window.peopleSync?.pushProfile(id, profile);
+        await withProfileStore('readwrite', store => store.put({ ...profile, syncedAt: Date.now() }, id));
+      } catch { sharedOk = false; }
       if (session === currentSession) {
         showNumber(false);
-        status.textContent = '개인 정보를 이 브라우저에 저장했습니다.';
+        status.textContent = sharedOk ? '저장했습니다. 모든 휴대폰에서 보입니다. (주민번호는 이 기기에만)' : '이 기기에 저장했습니다. 인터넷 연결 후 다시 저장하면 공유됩니다.';
       }
     } catch {
       if (session === currentSession) status.textContent = '브라우저 저장 공간에 개인 정보를 저장하지 못했습니다.';
