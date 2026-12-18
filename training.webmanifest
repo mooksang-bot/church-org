@@ -1,0 +1,12 @@
+{
+  "name": "제자 훈련 · 세계로 중앙교회",
+  "short_name": "제자 훈련",
+  "start_url": "./training.html",
+  "display": "standalone",
+  "background_color": "#2a0a12",
+  "theme_color": "#2a0a12",
+  "icons": [
+    { "src": "training-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "training-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
